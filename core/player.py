@@ -1,4 +1,4 @@
-from core.items import Item, Equipable, Consumable
+from core.items import Equipable, Consumable
 from ui.display import Affichage
 from ui.views import VueSelectionEquipe, VueSelectionCibleObjet, VueInventaire
 

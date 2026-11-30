@@ -37,9 +37,10 @@ class Vague:
     self.current_vague = current_vague
     diff = self.get_difficulty()
 
+    wave_in_cycle = (current_vague - 1) % self._get_max_wave() + 1
     vague_doc = self.db["vagues"].find_one({
-      "start_number": {"$lte": current_vague},
-      "end_number": {"$gte": current_vague},
+      "start_number": {"$lte": wave_in_cycle},
+      "end_number": {"$gte": wave_in_cycle},
     })
     if vague_doc and vague_doc.get("monsters"):
       pool = vague_doc["monsters"]
@@ -138,8 +139,12 @@ class Vague:
       event = f"{enemy.name} attaque {target.name} et inflige {damages} dégâts."
       Affichage.display_vue(VueInfoTour(player.team, event, self.enemies, self.current_vague))
 
+  def _get_max_wave(self):
+    max_wave_doc = self.db["vagues"].find_one(sort=[("end_number", -1)])
+    return max_wave_doc["end_number"] if max_wave_doc else 30
+
   def get_difficulty(self):
-    lap = (self.current_vague - 1) // 10 + 1
+    lap = (self.current_vague - 1) // self._get_max_wave() + 1
     diff = self.db["difficulty"].find_one({"lap": lap})
     if diff is None:
       diff = self.db["difficulty"].find_one(sort=[("lap", -1)])

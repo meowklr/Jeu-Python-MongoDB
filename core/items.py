@@ -13,9 +13,6 @@ class Item :
     return f"{self.name} - {self.description} - Drop Rate: {self.droprate} - Rarity: {self.rarity} - Type: {self.item_type} - Stats: {self.stats}"
 
 class Consumable(Item):
-  def __init__(self, name, description, droprate, rarity, item_type, stats):
-    super().__init__(name, description, droprate, rarity, item_type, stats)
-
   def use(self, target):
     #appliquer self.stat sur target
     for stat, value in self.stats.items():
@@ -27,5 +24,4 @@ class Consumable(Item):
         target._defense += value
 
 class Equipable(Item):
-  def __init__(self, name, description, droprate, rarity, item_type, stats):
-    super().__init__(name, description, droprate, rarity, item_type, stats)
+  pass

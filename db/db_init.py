@@ -7,7 +7,6 @@ from db.models import (
   Item,
   MonsterDB,
   Rarity,
-  ScoreDB,
   VagueDB,
 )
 
@@ -71,48 +70,42 @@ ItemListDict = [item.to_dict() for item in ItemList]
 
 RarityList = [rarity.to_dict() for rarity in [
   Rarity(name="commune", drop_rate=0.7),
-  Rarity(name="rare", drop_rate=0.25),
-  Rarity(name="épique", drop_rate=0.04),
-  Rarity(name="légendaire", drop_rate=0.01),
-]]
-
-ScoresList = [score.to_dict() for score in [
-  ScoreDB(player_name="Player1", score=100),
-  ScoreDB(player_name="Player2", score=200),
-  ScoreDB(player_name="Player3", score=150),
+  Rarity(name="rare", drop_rate=0.4),
+  Rarity(name="épique", drop_rate=0.15),
+  Rarity(name="légendaire", drop_rate=0.05),
 ]]
 
 EnemyList = [
   MonsterDB(name="Goblin", hp=50, defense=5, attack=10,
             dropable=[ItemList[0], ItemList[1]]),
-  MonsterDB(name="Orc", hp=120, defense=8, attack=20,
-            dropable=[ItemList[1], ItemList[2]]),
+  MonsterDB(name="Orc", hp=110, defense=8, attack=18,
+            dropable=[ItemList[14], ItemList[4], ItemList[0]]),
   MonsterDB(name="Dragon", hp=300, defense=20,
-            attack=35, dropable=[ItemList[2], ItemList[8], ItemList[11]]),
+            attack=35, dropable=[ItemList[12], ItemList[8], ItemList[11]]),
   MonsterDB(name="Zombie", hp=70, defense=6, attack=12,
             dropable=[ItemList[0], ItemList[2]]),
-  MonsterDB(name="Troll", hp=200, defense=15,
-            attack=25, dropable=[ItemList[1], ItemList[4]]),
+  MonsterDB(name="Troll", hp=180, defense=14,
+            attack=24, dropable=[ItemList[4], ItemList[7], ItemList[12]]),
   MonsterDB(name="Spectre", hp=100, defense=10,
-            attack=18, dropable=[ItemList[3], ItemList[9]]),
-  MonsterDB(name="Golem", hp=250, defense=25,
-            attack=30, dropable=[ItemList[4], ItemList[7]]),
-  MonsterDB(name="Vampire", hp=150, defense=12,
-            attack=22, dropable=[ItemList[5], ItemList[6]]),
-  MonsterDB(name="Loup-Garou", hp=180, defense=18,
-            attack=28, dropable=[ItemList[6], ItemList[10]]),
+            attack=18, dropable=[ItemList[3], ItemList[9], ItemList[12]]),
+  MonsterDB(name="Golem", hp=240, defense=20,
+            attack=28, dropable=[ItemList[7], ItemList[12], ItemList[16]]),
+  MonsterDB(name="Vampire", hp=130, defense=10,
+            attack=19, dropable=[ItemList[5], ItemList[6], ItemList[12]]),
+  MonsterDB(name="Loup-Garou", hp=150, defense=12,
+            attack=22, dropable=[ItemList[6], ItemList[10], ItemList[12]]),
   MonsterDB(name="Squelette", hp=90, defense=7,
-            attack=15, dropable=[ItemList[0], ItemList[1]]),
+            attack=15, dropable=[ItemList[0], ItemList[5], ItemList[13]]),
   MonsterDB(name="Araignée géante", hp=80, defense=6,
-            attack=14, dropable=[ItemList[0], ItemList[15]]),
-  MonsterDB(name="Minotaure", hp=220, defense=16,
-            attack=27, dropable=[ItemList[14], ItemList[12]]),
-  MonsterDB(name="Liche", hp=200, defense=14,
-            attack=32, dropable=[ItemList[13], ItemList[17]]),
-  MonsterDB(name="Hydre", hp=280, defense=19,
-            attack=33, dropable=[ItemList[16], ItemList[8]]),
-  MonsterDB(name="Gargouille", hp=160, defense=22,
-            attack=20, dropable=[ItemList[4], ItemList[15]]),
+            attack=14, dropable=[ItemList[0], ItemList[15], ItemList[10]]),
+  MonsterDB(name="Minotaure", hp=200, defense=15,
+            attack=26, dropable=[ItemList[14], ItemList[12], ItemList[16]]),
+  MonsterDB(name="Liche", hp=180, defense=13,
+            attack=28, dropable=[ItemList[13], ItemList[16], ItemList[17]]),
+  MonsterDB(name="Hydre", hp=260, defense=18,
+            attack=30, dropable=[ItemList[16], ItemList[8], ItemList[12]]),
+  MonsterDB(name="Gargouille", hp=140, defense=14,
+            attack=18, dropable=[ItemList[4], ItemList[7], ItemList[0]]),
 ]
 EnemyListDict = [monster.to_dict() for monster in EnemyList]
 
@@ -178,7 +171,6 @@ if __name__ == "__main__":
   print("Inserting documents...")
   Characters.insert_many(CharacterList)
   Monsters.insert_many(EnemyListDict)
-  Scores.insert_many(ScoresList)
   difficulty.insert_many(DifficultyList)
   Vagues.insert_many(VagueList)
   Items.insert_many(ItemListDict)

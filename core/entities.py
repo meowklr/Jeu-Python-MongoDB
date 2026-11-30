@@ -104,10 +104,6 @@ class Character(Entity):
   def project_damage(self, target):
     return max(1, self.attack - target.defense)
 
-  def play_turn(self, target):
-    #choix inventaire ou attaquer
-    self.attack_target(target)
-
 class Enemy(Entity):
   def __init__(self, name, hp, max_hp, attack, defense, loots = None):
     super().__init__(name, hp, max_hp, attack, defense)

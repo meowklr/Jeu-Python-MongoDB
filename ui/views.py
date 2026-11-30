@@ -6,7 +6,7 @@ from core.entities import Character, Enemy
 from core.items import Item
 from db.models import SaveDB, ScoreDB
 
-OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer", "Sauvegarder et quitter"]
+OPTIONS_TOUR = ["Attaquer", "Inventaire", "Passer", "Sauver & Quitter"]
 OPTIONS_ECRAN_TITRE = ["Nouvelle Partie", "Charger Partie", "Leaderboard", "Quitter"]
 OPTIONS_GAME_OVER = ["Retour à l'écran titre", "Quitter"]
 
@@ -51,7 +51,7 @@ def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", per
     for i, member in enumerate(visible, start=start):
       is_selected = selected_index is not None and i == selected_index
       is_active = perso is not None and member == perso
-      nom = f"❯ {member.name}" if (is_selected or is_active) else member.name
+      nom = f"❯ {member.name}" if (is_selected or is_active) else f"  {member.name}"
       stats = f"PV {member.hp}/{member.max_hp} | ATK {member.attack} | DEF {member.defense}"
       equip = ", ".join(item.name for item in member.equipment) if member.equipment else "Aucun"
       if is_selected:
@@ -90,7 +90,7 @@ def _box_ennemis(ennemis: List[Enemy], titre="Ennemis", border_style="red", sele
   else:
     for i, enemy in enumerate(ennemis):
       is_selected = selected_index is not None and i == selected_index
-      nom = f"❯ {enemy.name}" if is_selected else enemy.name
+      nom = f"❯ {enemy.name}" if is_selected else f"  {enemy.name}"
       pv = f"{enemy.hp}/{enemy.max_hp}"
       stats = f"ATK {enemy.attack} | DEF {enemy.defense}"
       if is_selected:
@@ -129,7 +129,7 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
   else:
     for i, item in enumerate(visible, start=start):
       is_selected = selected_index is not None and i == selected_index
-      nom = f"❯ {item.name}" if is_selected else item.name
+      nom = f"❯ {item.name}" if is_selected else f"  {item.name}"
       rarity_color = RARITY_COLORS.get(item.rarity, "white")
       rarity_txt = f"[{rarity_color}]{item.rarity}[/]"
       style = "bold yellow" if is_selected else ""
@@ -150,15 +150,17 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
   )
 
 
+STAT_LABELS = {"hp": "PV", "attack": "ATK", "defense": "DEF"}
+
+
 def details_objet(objet: Item) -> str:
-  lignes = [
-    objet.name,
-    objet.description,
-    f"Type : {objet.item_type}",
-    f"Rareté : {objet.rarity}",
-  ]
+  lignes = [objet.name]
+  if objet.description and objet.description != objet.name:
+    lignes.append(objet.description)
+  lignes += ["", f"Type : {objet.item_type}", f"Rareté : {objet.rarity}", ""]
   for stat, valeur in objet.stats.items():
-    lignes.append(f"{stat} : {valeur:+d}")
+    label = STAT_LABELS.get(stat, stat)
+    lignes.append(f"{label} : {valeur:+d}")
   return "\n".join(lignes)
 
 
@@ -224,7 +226,7 @@ def VueTourJoueur(team: List[Character], perso: Character, ennemis: List[Enemy],
       hover_color="yellow",
     )
     ennemis_box = _box_ennemis(ennemis, titre="Ennemis", border_style="red")
-    return create_columns([team_box, actions_box, ennemis_box], ratios=[4, 2, 3])
+    return create_columns([team_box, actions_box, ennemis_box], ratios=[4, 3, 3])
 
   return inner_VueTourJoueur
 
@@ -321,9 +323,9 @@ def VueLeaderboard(scores: List[ScoreDB]) -> Callable:
   return inner_VueLeaderboard
 
 
-def VueGameOver() -> Callable:
+def VueGameOver(player=None, vague_num: int = 1) -> Callable:
   def inner_VueGameOver(index: int):
-    return Affichage.create_select_box(
+    actions_box = Affichage.create_select_box(
       titre="Game Over",
       items=OPTIONS_GAME_OVER,
       index=index,
@@ -331,6 +333,28 @@ def VueGameOver() -> Callable:
       text_color="white",
       hover_color="yellow",
     )
+    if player is None:
+      return actions_box
+
+    lignes = [
+      f"Joueur : {player.name}",
+      f"Vague atteinte : {vague_num}",
+      f"Vagues vaincues : {player.score}",
+      f"Objets en sac : {len(player.inventory)}",
+      "",
+      "Équipe finale :",
+    ]
+    for m in player.team:
+      equip = ", ".join(i.name for i in m.equipment) if m.equipment else "Aucun"
+      lignes.append(f"• {m.name} ({equip})")
+
+    recap_box = Affichage.create_info_box(
+      titre="Récapitulatif",
+      info="\n".join(lignes),
+      box_color="yellow",
+      text_color="white",
+    )
+    return create_columns([recap_box, actions_box], ratios=[3, 2])
 
   return inner_VueGameOver
 

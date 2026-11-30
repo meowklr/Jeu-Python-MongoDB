@@ -140,7 +140,11 @@ class Game:
           "player_name": self.player.name,
           "score": self.player.score,
         })
-        choice = Affichage.display_vue(VueGameOver(), max_index=len(OPTIONS_GAME_OVER), pause=1.0)
+        choice = Affichage.display_vue(
+          VueGameOver(self.player, self.vague.current_vague),
+          max_index=len(OPTIONS_GAME_OVER),
+          pause=1.0,
+        )
         if choice in (1, None):
           self.exit()
         break
