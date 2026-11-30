@@ -19,29 +19,22 @@ class Game:
     self.db = self.client["game_rayan_db"]
     self.vague = Vague(current_vague=1, enemies=[], db=self.db)
 
-  def _build_item(self, item_name, items_by_name=None, rarity_rates=None):
-    if items_by_name is None:
-      item_doc = self.db["items"].find_one({"name": item_name})
-    else:
-      item_doc = items_by_name.get(item_name)
-    if item_doc is None:
-      return None
-
-    if rarity_rates is None:
-      rarity_doc = self.db["rarities"].find_one({"name": item_doc["rarity"]})
-      droprate = rarity_doc["drop_rate"] if rarity_doc else 0.1
-    else:
-      droprate = rarity_rates.get(item_doc["rarity"], 0.1)
-
-    item_cls = Consumable if item_doc["consumable"] else Equipable
-    return item_cls(
-      name=item_doc["name"],
-      description=item_doc["name"],
-      droprate=droprate,
-      rarity=item_doc["rarity"],
-      item_type=item_doc["item_type"],
-      stats=item_doc["effect"],
-    )
+  def _build_items(self, names, items_by_name, rarity_rates):
+    items = []
+    for name in names:
+      item_doc = items_by_name.get(name)
+      if item_doc is None:
+        continue
+      item_cls = Consumable if item_doc["consumable"] else Equipable
+      items.append(item_cls(
+        name=item_doc["name"],
+        description=item_doc["name"],
+        droprate=rarity_rates.get(item_doc["rarity"], 0.1),
+        rarity=item_doc["rarity"],
+        item_type=item_doc["item_type"],
+        stats=item_doc["effect"],
+      ))
+    return items
 
   def load_characters(self):
     docs = list(self.db["characters"].find())
@@ -97,73 +90,37 @@ class Game:
     sauvegardes = [
       SaveDB(
         player_name=doc["player_name"],
-        score=doc.get("current_vague", doc["score"] + 1),
-        equipe=[
-          CharacterSaveDB(
-            name=character["name"],
-            hp=character["hp"],
-            equipement=[
-              item for name in character.get("equipement", [])
-              if (item := self._build_item(name, items_by_name, rarity_rates)) is not None
-            ],
-          )
-          for character in doc.get("equipe", doc.get("team", []))
-        ],
-        monsters=[
-          MonsterSaveDB(name=monster["name"], hp=monster["hp"])
-          for monster in doc.get("monsters", [])
-        ],
-        inventaire=[
-          item for name in doc.get("inventaire", [])
-          if (item := self._build_item(name, items_by_name, rarity_rates)) is not None
-        ],
+        score=doc["current_vague"],
+        equipe=[CharacterSaveDB(name=c["name"], hp=c["hp"], equipement=[]) for c in doc["equipe"]],
+        monsters=[MonsterSaveDB(name=m["name"], hp=m["hp"]) for m in doc["monsters"]],
+        inventaire=self._build_items(doc["inventaire"], items_by_name, rarity_rates),
       )
       for doc in docs
     ]
 
-    index = Affichage.display_vue(
-      VueChargerSauvegarde(sauvegardes),
-      max_index=len(sauvegardes),
-    )
+    index = Affichage.display_vue(VueChargerSauvegarde(sauvegardes), max_index=len(sauvegardes))
     if index is None:
       return False
 
     doc = docs[index]
-    chars_by_name = {c["name"]: c for c in self.db["characters"].find()}
-    team_docs = doc.get("equipe", doc.get("team", []))
-    team = []
-    for member in team_docs:
-      base = chars_by_name.get(member["name"], {})
-      equipment = [
-        item for name in member.get("equipement", [])
-        if (item := self._build_item(name, items_by_name, rarity_rates)) is not None
-      ]
-      team.append(
-        Character(
-          name=member["name"],
-          hp=member["hp"],
-          max_hp=member.get("max_hp", base.get("hp", member["hp"])),
-          attack=member.get("attack", base.get("attack", 15)),
-          defense=member.get("defense", base.get("defense", 5)),
-          equipment=equipment,
-        )
+    team = [
+      Character(
+        name=m["name"],
+        hp=m["hp"],
+        max_hp=m["max_hp"],
+        attack=m["attack"],
+        defense=m["defense"],
+        equipment=self._build_items(m["equipement"], items_by_name, rarity_rates),
       )
-
-    inventory = [
-      item for name in doc.get("inventaire", [])
-      if (item := self._build_item(name, items_by_name, rarity_rates)) is not None
+      for m in doc["equipe"]
     ]
     self.player = Player(
       name=doc["player_name"],
       score=doc["score"],
       team=team,
-      inventory=inventory,
+      inventory=sauvegardes[index].inventaire,
     )
-    self.vague = Vague(
-      current_vague=doc.get("current_vague", doc["score"] + 1),
-      enemies=[],
-      db=self.db,
-    )
+    self.vague = Vague(current_vague=doc["current_vague"], enemies=[], db=self.db)
     self.launch_game()
     return True
 
