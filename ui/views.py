@@ -29,13 +29,6 @@ def create_columns(cols, ratios=None) -> Table:
   return grid
 
 
-def _visible_slice(items, index, max_visible):
-  if index is None or len(items) <= max_visible:
-    return 0, items
-  start = max(0, min(index - max_visible // 2, len(items) - max_visible))
-  return start, items[start:start + max_visible]
-
-
 def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", perso=None, selected_index=None) -> Panel:
   table = Table(expand=True, box=None, show_header=True, header_style="bold cyan")
   table.add_column("Héros", style="bold white")
@@ -43,7 +36,7 @@ def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", per
   table.add_column("Équipement", style="yellow")
 
   max_visible = max(3, Affichage.BOX_HEIGHT - 6)
-  start, visible = _visible_slice(team, selected_index, max_visible)
+  start, visible = Affichage.get_visible_items(team, selected_index, max_visible)
 
   if not team:
     table.add_row("[dim]Aucun héros[/]", "", "")
@@ -122,7 +115,7 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
   table.add_column("Rareté")
 
   max_visible = max(3, Affichage.BOX_HEIGHT - 6)
-  start, visible = _visible_slice(inventaire, selected_index, max_visible)
+  start, visible = Affichage.get_visible_items(inventaire, selected_index, max_visible)
 
   if not inventaire:
     table.add_row("[dim]Inventaire vide[/]", "", "")

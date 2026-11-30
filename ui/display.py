@@ -21,7 +21,7 @@ class Affichage:
   BOX_HEIGHT = 20
 
   @staticmethod
-  def _flush_input():
+  def _clear_input():
     if msvcrt is not None:
       while msvcrt.kbhit():
         msvcrt.getwch()
@@ -31,7 +31,7 @@ class Affichage:
     if max_index <= 0:
       max_index = 1
     index_actuel = 0
-    first_frame = True
+    first_display = True
     cls.console.file.write("\x1b[?25l")  # cache le curseur
     try:
       while True:
@@ -39,10 +39,10 @@ class Affichage:
         cls.console.clear()
         cls.console.print(vue(index_actuel), end="")
         cls.console.file.flush()
-        if first_frame and pause > 0:
+        if first_display and pause > 0:
           sleep(pause)
-          cls._flush_input()
-        first_frame = False
+          cls._clear_input()
+        first_display = False
         touche = readchar.readkey()
         if touche == readchar.key.UP:
           index_actuel = (index_actuel - 1) % max_index
@@ -118,14 +118,17 @@ class Affichage:
       padding=(1, 2),
     )
 
+  @staticmethod
+  def get_visible_items(items: List, index, max_visible: int):
+    if index is None or len(items) <= max_visible:
+      return 0, items
+    start = max(0, min(index - max_visible // 2, len(items) - max_visible))
+    return start, items[start:start + max_visible]
+
   @classmethod
   def create_select_box(cls, titre: str, items: List, index: int, box_color: str, text_color: str, hover_color: str) -> Panel:
     max_visible = max(3, cls.BOX_HEIGHT - 4)
-    start = 0
-    visible = items
-    if len(items) > max_visible:
-      start = max(0, min(index - max_visible // 2, len(items) - max_visible))
-      visible = items[start:start + max_visible]
+    start, visible = cls.get_visible_items(items, index, max_visible)
 
     texte = Text(justify="center")
     dernier = start + len(visible) - 1

@@ -38,9 +38,6 @@ class Entity:
     target.take_damage(damage)
     return damage
 
-  def play_turn(self, target):
-    self.attack_target(target)
-
   def __str__(self):
     return f"{self.name} - PV: {self.hp}/{self.max_hp} | ATK: {self.attack} | DEF: {self.defense}"
 

@@ -1,8 +1,8 @@
 import os
 import sys
 import pymongo
-from core.entities import Character
-from core.items import Consumable, Equipable
+from core.entities import Character, Enemy
+from core.items import create_items
 from core.player import Player
 from core.vague import Vague
 from db.models import CharacterSaveDB, MonsterSaveDB, SaveDB, ScoreDB
@@ -11,30 +11,27 @@ from ui.views import OPTIONS_GAME_OVER, VueChargerSauvegarde, VueGameOver, VueLe
 
 
 class Game:
-  def __init__(self, player):
+  def __init__(self, player=None):
     self.player = player
     self.client = pymongo.MongoClient(
       os.getenv("MONGO_URL", "mongodb://localhost:27017/")
     )
     self.db = self.client["game_rayan_db"]
+    self._check_db()
     self.vague = Vague(current_vague=1, enemies=[], db=self.db)
 
-  def _build_items(self, names, items_by_name, rarity_rates):
-    items = []
-    for name in names:
-      item_doc = items_by_name.get(name)
-      if item_doc is None:
-        continue
-      item_cls = Consumable if item_doc["consumable"] else Equipable
-      items.append(item_cls(
-        name=item_doc["name"],
-        description=item_doc["name"],
-        droprate=rarity_rates.get(item_doc["rarity"], 0.1),
-        rarity=item_doc["rarity"],
-        item_type=item_doc["item_type"],
-        stats=item_doc["effect"],
-      ))
-    return items
+  def _check_db(self):
+    for col in ("characters", "monsters", "difficulty"):
+      if self.db[col].count_documents({}) == 0:
+        raise RuntimeError(
+          f"Collection '{col}' vide : lance d'abord 'python -m db.db_init'."
+        )
+
+  def start_new_game(self, player):
+    self.player = player
+    self.vague = Vague(current_vague=1, enemies=[], db=self.db)
+    if self.player.create_team(self.load_characters()) is not None:
+      self.launch_game()
 
   def load_characters(self):
     docs = list(self.db["characters"].find())
@@ -50,7 +47,7 @@ class Game:
     ]
 
   def save_game(self):
-    game_state = {
+    save_data = {
       "player_name": self.player.name,
       "score": self.player.score,
       "current_vague": self.vague.current_vague,
@@ -66,7 +63,14 @@ class Game:
         for member in self.player.team
       ],
       "monsters": [
-        {"name": enemy.name, "hp": enemy.hp}
+        {
+          "name": enemy.name,
+          "hp": enemy.hp,
+          "max_hp": enemy._max_hp,
+          "attack": enemy._attack,
+          "defense": enemy._defense,
+          "loots": [item.name for item in enemy.loots],
+        }
         for enemy in self.vague.enemies
         if enemy.is_alive()
       ],
@@ -74,7 +78,7 @@ class Game:
     }
     self.db["saves"].replace_one(
       {"player_name": self.player.name},
-      game_state,
+      save_data,
       upsert=True,
     )
 
@@ -84,8 +88,8 @@ class Game:
       Affichage.display_vue(VueChargerSauvegarde([]))
       return False
 
-    items_by_name = {doc["name"]: doc for doc in self.db["items"].find()}
-    rarity_rates = {doc["name"]: doc["drop_rate"] for doc in self.db["rarities"].find()}
+    items_dict = {doc["name"]: doc for doc in self.db["items"].find()}
+    drop_rates = {doc["name"]: doc["drop_rate"] for doc in self.db["rarities"].find()}
 
     sauvegardes = [
       SaveDB(
@@ -93,7 +97,7 @@ class Game:
         score=doc["current_vague"],
         equipe=[CharacterSaveDB(name=c["name"], hp=c["hp"], equipement=[]) for c in doc["equipe"]],
         monsters=[MonsterSaveDB(name=m["name"], hp=m["hp"]) for m in doc["monsters"]],
-        inventaire=self._build_items(doc["inventaire"], items_by_name, rarity_rates),
+        inventaire=create_items(doc["inventaire"], items_dict, drop_rates),
       )
       for doc in docs
     ]
@@ -110,9 +114,20 @@ class Game:
         max_hp=m["max_hp"],
         attack=m["attack"],
         defense=m["defense"],
-        equipment=self._build_items(m["equipement"], items_by_name, rarity_rates),
+        equipment=create_items(m["equipement"], items_dict, drop_rates),
       )
       for m in doc["equipe"]
+    ]
+    enemies = [
+      Enemy(
+        name=m["name"],
+        hp=m["hp"],
+        max_hp=m.get("max_hp", m["hp"]),
+        attack=m.get("attack", 10),
+        defense=m.get("defense", 5),
+        loots=create_items(m.get("loots", []), items_dict, drop_rates),
+      )
+      for m in doc["monsters"]
     ]
     self.player = Player(
       name=doc["player_name"],
@@ -120,13 +135,14 @@ class Game:
       team=team,
       inventory=sauvegardes[index].inventaire,
     )
-    self.vague = Vague(current_vague=doc["current_vague"], enemies=[], db=self.db)
+    self.vague = Vague(current_vague=doc["current_vague"], enemies=enemies, db=self.db)
     self.launch_game()
     return True
 
   def launch_game(self):
     while self.player.is_team_alive():
-      self.vague.pick_enemies(self.vague.current_vague)
+      if not self.vague.enemies:
+        self.vague.pick_enemies(self.vague.current_vague)
       finished = self.vague.play_vague(self.player)
       if not finished:
         self.save_game()
@@ -134,8 +150,10 @@ class Game:
       if self.player.is_team_alive():
         self.vague.current_vague += 1
         self.player.score += 1
+        self.vague.enemies = []
         self.save_game()
       else:
+        self.db["saves"].delete_one({"player_name": self.player.name})
         self.db["scores"].insert_one({
           "player_name": self.player.name,
           "score": self.player.score,
