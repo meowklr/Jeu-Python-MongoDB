@@ -10,9 +10,9 @@ def main():
       while True:
         start_choice = Affichage.display_vue(VueEcranTitre(), max_index=len(OPTIONS_ECRAN_TITRE), pause=0.5)
         if start_choice == 0:
-          player_name = ""
-          while not player_name:
-            player_name = Affichage.demander_input("Entrez votre nom de joueur : ").strip()
+          player_name = Affichage.demander_input("Entrez votre nom de joueur :", min_len=3, max_len=20)
+          if player_name is None:
+            continue
           player = Player(player_name)
           game = Game(player)
           if player.create_team(game.load_characters()) is not None:

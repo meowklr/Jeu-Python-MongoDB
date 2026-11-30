@@ -17,8 +17,11 @@ class Player:
     inventory_str = ', '.join(str(item) for item in self.inventory)
     return f"Player: {self.name}, Score: {self.score}, Team: [{team_str}], Inventory: [{inventory_str}]"
 
+  def is_team_full(self, max_size=3):
+    return len(self.team) >= max_size
+
   def create_team(self, available_characters):
-    while len(self.team) < 3:
+    while not self.is_team_full():
       availables = [char for char in available_characters if char not in self.team]
       chosen = self.pick_character(availables)
       if chosen is None:

@@ -82,10 +82,51 @@ class Affichage:
 			cls.console.file.flush()
 
 	@classmethod
-	def demander_input(cls, prompt: str) -> str:
-		cls.console.clear()
-		cls.console.print(Panel(prompt, title="[bold cyan]✦ Morghul's Chronicles ✦[/]", border_style="cyan"))
-		return cls.console.input("[bold yellow]> [/]")
+	def demander_input(cls, prompt: str, min_len: int = 0, max_len: int = 20):
+		valeur = ""
+		erreur = ""
+		cls.console.file.write("\x1b[?25l")
+		try:
+			while True:
+				cls.BOX_HEIGHT = max(10, cls.console.size.height - 2)
+				cls.console.clear()
+				texte = Text(justify="center")
+				texte.append(f"\n\n{prompt}\n\n", style="white")
+				texte.append(f"❯ {valeur}_ ❮", style="bold yellow")
+				if erreur:
+					texte.append(f"\n\n{erreur}", style="bold red")
+				cls.console.print(Panel(
+					texte,
+					title="[bold cyan]✦ Morghul's Chronicles ✦[/]",
+					title_align="center",
+					subtitle="[dim]⏎ valider • Échap retour[/dim]",
+					subtitle_align="center",
+					border_style="cyan",
+					height=cls.BOX_HEIGHT,
+					expand=True,
+					padding=(1, 2),
+				), end="")
+				cls.console.file.flush()
+
+				touche = readchar.readkey()
+				if touche in (readchar.key.ENTER, "\r", "\n"):
+					clean = valeur.strip()
+					if min_len <= len(clean) <= max_len:
+						return clean
+					erreur = f"Le pseudo doit contenir entre {min_len} et {max_len} caractères."
+				elif touche in CTRL_C_KEYS:
+					raise KeyboardInterrupt
+				elif touche in CANCEL_KEYS:
+					return None
+				elif touche in (readchar.key.BACKSPACE, "\x08", "\x7f"):
+					valeur = valeur[:-1]
+					erreur = ""
+				elif len(touche) == 1 and touche.isprintable() and len(valeur) < max_len:
+					valeur += touche
+					erreur = ""
+		finally:
+			cls.console.file.write("\x1b[?25h")
+			cls.console.file.flush()
 
 	BOX_HEIGHT = 20
 
@@ -116,9 +157,16 @@ class Affichage:
 
 	@classmethod
 	def create_select_box(cls, titre: str, items: List, index: int, box_color: str, text_color: str, hover_color: str) -> Panel:
+		max_visible = max(3, cls.BOX_HEIGHT - 4)
+		start = 0
+		visible = items
+		if len(items) > max_visible:
+			start = max(0, min(index - max_visible // 2, len(items) - max_visible))
+			visible = items[start:start + max_visible]
+
 		texte = Text(justify="center")
-		dernier = len(items) - 1
-		for i, item in enumerate(items):
+		dernier = start + len(visible) - 1
+		for i, item in enumerate(visible, start=start):
 			fin = "\n" if i < dernier else ""
 			if i == index:
 				texte.append(f" ❯ {item} ❮ ", style=f"bold {hover_color}")
@@ -126,11 +174,12 @@ class Affichage:
 				texte.append(f"   {item}   ", style=text_color)
 			texte.append(fin)
 
+		pos = f" ({index + 1}/{len(items)})" if len(items) > max_visible else ""
 		return Panel(
 			texte,
 			title=f"[bold {box_color}]✦ {titre} ✦[/]",
 			title_align="center",
-			subtitle="[dim]↑/↓ naviguer • ⏎ valider[/dim]",
+			subtitle=f"[dim]↑/↓ naviguer{pos} • ⏎ valider[/dim]",
 			subtitle_align="center",
 			border_style=box_color,
 			height=cls.BOX_HEIGHT,

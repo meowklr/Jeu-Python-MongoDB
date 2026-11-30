@@ -29,16 +29,26 @@ def create_columns(cols, ratios=None) -> Table:
   return grid
 
 
+def _visible_slice(items, index, max_visible):
+  if index is None or len(items) <= max_visible:
+    return 0, items
+  start = max(0, min(index - max_visible // 2, len(items) - max_visible))
+  return start, items[start:start + max_visible]
+
+
 def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", perso=None, selected_index=None) -> Panel:
   table = Table(expand=True, box=None, show_header=True, header_style="bold cyan")
   table.add_column("Héros", style="bold white")
   table.add_column("Stats", style="green")
   table.add_column("Équipement", style="yellow")
 
+  max_visible = max(3, Affichage.BOX_HEIGHT - 6)
+  start, visible = _visible_slice(team, selected_index, max_visible)
+
   if not team:
     table.add_row("[dim]Aucun héros[/]", "", "")
   else:
-    for i, member in enumerate(team):
+    for i, member in enumerate(visible, start=start):
       is_selected = selected_index is not None and i == selected_index
       is_active = perso is not None and member == perso
       nom = f"❯ {member.name}" if (is_selected or is_active) else member.name
@@ -54,7 +64,8 @@ def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", per
         style = ""
       table.add_row(nom, stats, equip, style=style)
 
-  subtitle = "[dim]↑/↓ naviguer • ⏎ valider[/dim]" if selected_index is not None else None
+  pos = f" ({selected_index + 1}/{len(team)})" if selected_index is not None and len(team) > max_visible else ""
+  subtitle = f"[dim]↑/↓ naviguer{pos} • ⏎ valider[/dim]" if selected_index is not None else None
   return Panel(
     table,
     title=f"[bold {border_style}]✦ {titre} ✦[/]",
@@ -110,10 +121,13 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
   table.add_column("Type", style="green")
   table.add_column("Rareté")
 
+  max_visible = max(3, Affichage.BOX_HEIGHT - 6)
+  start, visible = _visible_slice(inventaire, selected_index, max_visible)
+
   if not inventaire:
     table.add_row("[dim]Inventaire vide[/]", "", "")
   else:
-    for i, item in enumerate(inventaire):
+    for i, item in enumerate(visible, start=start):
       is_selected = selected_index is not None and i == selected_index
       nom = f"❯ {item.name}" if is_selected else item.name
       rarity_color = RARITY_COLORS.get(item.rarity, "white")
@@ -121,7 +135,8 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
       style = "bold yellow" if is_selected else ""
       table.add_row(nom, item.item_type, rarity_txt, style=style)
 
-  subtitle = "[dim]↑/↓ naviguer • ⏎ valider • Échap retour[/dim]" if selected_index is not None else None
+  pos = f" ({selected_index + 1}/{len(inventaire)})" if selected_index is not None and len(inventaire) > max_visible else ""
+  subtitle = f"[dim]↑/↓ naviguer{pos} • ⏎ valider • Échap retour[/dim]" if selected_index is not None else None
   return Panel(
     table,
     title=f"[bold {border_style}]✦ {titre} ✦[/]",
