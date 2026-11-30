@@ -2,6 +2,8 @@ from core.items import Item, Equipable, Consumable
 from ui.display import Affichage
 from ui.views import VueSelectionEquipe, VueSelectionCibleObjet, VueInventaire
 
+INVENTORY_ORDER = {"consommable": 0, "arme": 1, "armure": 2, "accessoire": 3}
+
 #player
 class Player:
   def __init__(self,name, score = 0, team = None, inventory = None):
@@ -19,21 +21,25 @@ class Player:
     while len(self.team) < 3:
       availables = [char for char in available_characters if char not in self.team]
       chosen = self.pick_character(availables)
+      if chosen is None:
+        return None
       self.team.append(chosen)
     return self.team
 
-
-
   def pick_character(self, available_characters):
-    while True:
-      index = Affichage.display_vue(VueSelectionEquipe(self.team,available_characters), max_index=len(available_characters))
-      if index is not None:
-        return available_characters[index]
+    index = Affichage.display_vue(
+      VueSelectionEquipe(self.team, available_characters),
+      max_index=len(available_characters),
+    )
+    if index is None:
+      return None
+    return available_characters[index]
 
   def is_team_alive(self):
     return any(member.is_alive() for member in self.team) 
 
   def check_inventory(self):
+    self.inventory.sort(key=lambda i: (INVENTORY_ORDER.get(i.item_type, 99), i.name))
     if not self.inventory:
       Affichage.display_vue(VueInventaire(self.inventory, self.team))
       return None

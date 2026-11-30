@@ -1,9 +1,15 @@
 
+from time import sleep
 from typing import Callable, List
 from rich.panel import Panel
 from rich.text import Text
 from rich.console import Console
 import readchar
+
+try:
+    import msvcrt
+except ImportError:
+    msvcrt = None
 
 
 SPECIAL_KEYS = {
@@ -29,19 +35,26 @@ def format_key(k: str) -> str:
     return repr(k)
 
 
-CANCEL_KEYS = (readchar.key.CTRL_C, readchar.key.ESC,
-               "\x1b", "\x1b\x1b", "\x03", "\x1b\x03")
+CANCEL_KEYS = (readchar.key.ESC, "\x1b", "\x1b\x1b")
+CTRL_C_KEYS = (readchar.key.CTRL_C, "\x03", "\x1b\x03")
 
 
 class Affichage:
 
 	console = Console()
 
+	@staticmethod
+	def _flush_input():
+		if msvcrt is not None:
+			while msvcrt.kbhit():
+				msvcrt.getwch()
+
 	@classmethod
-	def display_vue(cls, vue: Callable, max_index=1):
+	def display_vue(cls, vue: Callable, max_index=1, pause: float = 0):
 		if max_index <= 0:
 			max_index = 1
 		index_actuel = 0
+		first_frame = True
 		cls.console.file.write("\x1b[?25l")  # cache le curseur
 		try:
 			while True:
@@ -49,6 +62,10 @@ class Affichage:
 				cls.console.clear()
 				cls.console.print(vue(index_actuel), end="")
 				cls.console.file.flush()
+				if first_frame and pause > 0:
+					sleep(pause)
+					cls._flush_input()
+				first_frame = False
 				touche = readchar.readkey()
 				if touche == readchar.key.UP:
 					index_actuel = (index_actuel - 1) % max_index
@@ -56,6 +73,8 @@ class Affichage:
 					index_actuel = (index_actuel + 1) % max_index
 				elif touche in (readchar.key.ENTER, "\r", "\n"):
 					return index_actuel
+				elif touche in CTRL_C_KEYS:
+					raise KeyboardInterrupt
 				elif touche in CANCEL_KEYS:
 					return None
 		finally:
@@ -102,7 +121,7 @@ class Affichage:
 		for i, item in enumerate(items):
 			fin = "\n" if i < dernier else ""
 			if i == index:
-				texte.append(f" ❯ {item} ❮ ", style=f"bold {hover_color} reverse")
+				texte.append(f" ❯ {item} ❮ ", style=f"bold {hover_color}")
 			else:
 				texte.append(f"   {item}   ", style=text_color)
 			texte.append(fin)

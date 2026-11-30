@@ -45,11 +45,14 @@ class Entity:
     return f"{self.name} - PV: {self.hp}/{self.max_hp} | ATK: {self.attack} | DEF: {self.defense}"
 
 
+EQUIPMENT_ORDER = {"arme": 0, "armure": 1, "accessoire": 2}
+
+
 #character est la classe enfant de entity
 class Character(Entity):
   def __init__(self, name, hp, max_hp, attack, defense, equipment = None):
     super().__init__(name, hp, max_hp, attack, defense)
-    self.equipment = equipment if equipment is not None else []
+    self.equipment = sorted(equipment, key=lambda i: EQUIPMENT_ORDER.get(i.item_type, 99)) if equipment is not None else []
 
   @property
   def attack(self):
@@ -78,6 +81,7 @@ class Character(Entity):
 
   def equip_item(self, item):
     self.equipment.append(item)
+    self.equipment.sort(key=lambda i: EQUIPMENT_ORDER.get(i.item_type, 99))
 
   def unequip_item(self, item):
     if item in self.equipment:

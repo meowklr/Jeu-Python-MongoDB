@@ -3,33 +3,30 @@ import pymongo
 
 from db.models import (
   CharacterDB,
-  CharacterSaveDB,
   Difficulty,
   Item,
   MonsterDB,
-  MonsterSaveDB,
   Rarity,
-  SaveDB,
   ScoreDB,
   VagueDB,
 )
 
 CharacterList = [char.to_dict() for char in [
-  CharacterDB(name="Guerrier", hp=100, defense=10, attack=15),
-  CharacterDB(name="Mage", hp=80, defense=5, attack=20),
-  CharacterDB(name="Archer", hp=90, defense=7, attack=18),
-  CharacterDB(name="Voleur", hp=85, defense=8, attack=22),
-  CharacterDB(name="Paladin", hp=110, defense=12, attack=14),
-  CharacterDB(name="Sorcier", hp=70, defense=3, attack=25),
-  CharacterDB(name="Chevalier", hp=120, defense=15, attack=17),
-  CharacterDB(name="Moine", hp=95, defense=9, attack=19),
-  CharacterDB(name="Berserker", hp=105, defense=6, attack=23),
-  CharacterDB(name="Chasseur", hp=100, defense=11, attack=16),
-  CharacterDB(name="Druide", hp=90, defense=8, attack=18),
+  CharacterDB(name="Guerrier", hp=100, defense=10, attack=16),
+  CharacterDB(name="Mage", hp=75, defense=5, attack=23),
+  CharacterDB(name="Archer", hp=85, defense=7, attack=20),
+  CharacterDB(name="Voleur", hp=80, defense=6, attack=22),
+  CharacterDB(name="Paladin", hp=115, defense=13, attack=13),
+  CharacterDB(name="Sorcier", hp=70, defense=4, attack=25),
+  CharacterDB(name="Chevalier", hp=120, defense=15, attack=12),
+  CharacterDB(name="Moine", hp=95, defense=9, attack=18),
+  CharacterDB(name="Berserker", hp=100, defense=5, attack=22),
+  CharacterDB(name="Chasseur", hp=90, defense=8, attack=19),
+  CharacterDB(name="Druide", hp=95, defense=10, attack=17),
   CharacterDB(name="Nécromancien", hp=75, defense=4, attack=24),
-  CharacterDB(name="Barde", hp=85, defense=6, attack=15),
-  CharacterDB(name="Samouraï", hp=100, defense=10, attack=21),
-  CharacterDB(name="Templier", hp=115, defense=14, attack=16),
+  CharacterDB(name="Barde", hp=90, defense=9, attack=18),
+  CharacterDB(name="Samouraï", hp=90, defense=8, attack=21),
+  CharacterDB(name="Templier", hp=110, defense=15, attack=13),
 ]]
 
 ItemList = [
@@ -50,13 +47,13 @@ ItemList = [
   Item(name="Bouclier en mithril", item_type="armure", rarity="épique",
        effect={"defense": 20}, consumable=False),
   Item(name="Excalibur", item_type="arme", rarity="légendaire",
-       effect={"attack": 150, "defense": -50}, consumable=False),
+       effect={"attack": 50, "defense": -10}, consumable=False),
   Item(name="Cape d'invisibilité", item_type="armure", rarity="épique",
        effect={"defense": 20}, consumable=False),
   Item(name="Bottes de vitesse", item_type="armure", rarity="rare",
        effect={"defense": 5, "attack": 5}, consumable=False),
   Item(name="Lame Vorpaline", item_type="arme", rarity="légendaire",
-       effect={"attack": 200, "defense": -500}, consumable=False),
+       effect={"attack": 65, "defense": -20}, consumable=False),
   Item(name="Grande potion de soin", item_type="consommable",
        rarity="rare", effect={"hp": 150}, consumable=True),
   Item(name="Élixir de force", item_type="consommable",
@@ -68,7 +65,7 @@ ItemList = [
   Item(name="Amulette du dragon", item_type="accessoire", rarity="épique",
        effect={"attack": 15, "defense": 15}, consumable=False),
   Item(name="Bâton de l'archimage", item_type="arme", rarity="légendaire",
-       effect={"attack": 120, "hp": 50}, consumable=False),
+       effect={"attack": 45, "hp": 40}, consumable=False),
 ]
 ItemListDict = [item.to_dict() for item in ItemList]
 
@@ -120,12 +117,12 @@ EnemyList = [
 EnemyListDict = [monster.to_dict() for monster in EnemyList]
 
 VagueList = [vague.to_dict() for vague in [
-  VagueDB(start_number=1, end_number=5, monsters=[EnemyList[0], EnemyList[1], EnemyList[10]]),
-  VagueDB(start_number=6, end_number=10, monsters=[EnemyList[3], EnemyList[9], EnemyList[14]]),
-  VagueDB(start_number=11, end_number=15, monsters=[EnemyList[4], EnemyList[5], EnemyList[11]]),
-  VagueDB(start_number=16, end_number=20, monsters=[EnemyList[6], EnemyList[7]]),
-  VagueDB(start_number=21, end_number=25, monsters=[EnemyList[8], EnemyList[12]]),
-  VagueDB(start_number=26, end_number=30, monsters=[EnemyList[2], EnemyList[13]]),
+  VagueDB(start_number=1, end_number=5, monsters=[EnemyList[0], EnemyList[3], EnemyList[10]]),
+  VagueDB(start_number=6, end_number=10, monsters=[EnemyList[9], EnemyList[5], EnemyList[1]]),
+  VagueDB(start_number=11, end_number=15, monsters=[EnemyList[7], EnemyList[14], EnemyList[8]]),
+  VagueDB(start_number=16, end_number=20, monsters=[EnemyList[4], EnemyList[12], EnemyList[11]]),
+  VagueDB(start_number=21, end_number=25, monsters=[EnemyList[6], EnemyList[13]]),
+  VagueDB(start_number=26, end_number=30, monsters=[EnemyList[2]]),
 ]]
 
 DifficultyList = [difficulty.to_dict() for difficulty in [
@@ -149,50 +146,6 @@ DifficultyList = [difficulty.to_dict() for difficulty in [
              defense_multiplier=2.5, item_multiplier=1.6),
   Difficulty(lap=10, health_multiplier=6.0, attack_multiplier=4.2,
              defense_multiplier=2.8, item_multiplier=1.8),
-]]
-
-SavesList = [save.to_dict() for save in [
-  SaveDB(
-    player_name="Player1",
-    score=100,
-    equipe=[
-      CharacterSaveDB(name="Guerrier", hp=100, equipement=[ItemList[1], ItemList[2]]),
-      CharacterSaveDB(name="Mage", hp=80, equipement=[ItemList[3]]),
-      CharacterSaveDB(name="Archer", hp=90, equipement=[ItemList[5]]),
-    ],
-    monsters=[
-      MonsterSaveDB(name="Goblin", hp=50),
-      MonsterSaveDB(name="Orc", hp=120),
-    ],
-    inventaire=[ItemList[0], ItemList[0]],
-  ),
-  SaveDB(
-    player_name="Player2",
-    score=200,
-    equipe=[
-      CharacterSaveDB(name="Paladin", hp=110, equipement=[ItemList[4]]),
-      CharacterSaveDB(name="Sorcier", hp=60, equipement=[ItemList[16]]),
-      CharacterSaveDB(name="Voleur", hp=85, equipement=[ItemList[6]]),
-    ],
-    monsters=[
-      MonsterSaveDB(name="Troll", hp=150),
-      MonsterSaveDB(name="Spectre", hp=100),
-    ],
-    inventaire=[ItemList[12], ItemList[13]],
-  ),
-  SaveDB(
-    player_name="Player3",
-    score=150,
-    equipe=[
-      CharacterSaveDB(name="Chevalier", hp=120, equipement=[ItemList[7], ItemList[15]]),
-      CharacterSaveDB(name="Druide", hp=90, equipement=[ItemList[10]]),
-    ],
-    monsters=[
-      MonsterSaveDB(name="Zombie", hp=70),
-      MonsterSaveDB(name="Squelette", hp=45),
-    ],
-    inventaire=[ItemList[0]],
-  ),
 ]]
 
 
@@ -230,7 +183,6 @@ if __name__ == "__main__":
   Vagues.insert_many(VagueList)
   Items.insert_many(ItemListDict)
   rarities.insert_many(RarityList)
-  Saves.insert_many(SavesList)
 
   print("Database populated:")
   for name in database.list_collection_names():

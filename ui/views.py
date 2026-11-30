@@ -6,7 +6,7 @@ from core.entities import Character, Enemy
 from core.items import Item
 from db.models import SaveDB, ScoreDB
 
-OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer"]
+OPTIONS_TOUR = ["Attaquer", "Utiliser un objet", "Passer", "Sauvegarder et quitter"]
 OPTIONS_ECRAN_TITRE = ["Nouvelle Partie", "Charger Partie", "Leaderboard", "Quitter"]
 OPTIONS_GAME_OVER = ["Retour à l'écran titre", "Quitter"]
 
@@ -45,7 +45,7 @@ def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", per
       stats = f"PV {member.hp}/{member.max_hp} | ATK {member.attack} | DEF {member.defense}"
       equip = ", ".join(item.name for item in member.equipment) if member.equipment else "Aucun"
       if is_selected:
-        style = "bold yellow reverse"
+        style = "bold yellow"
       elif not member.is_alive():
         style = "dim"
       elif is_active:
@@ -83,7 +83,7 @@ def _box_ennemis(ennemis: List[Enemy], titre="Ennemis", border_style="red", sele
       pv = f"{enemy.hp}/{enemy.max_hp}"
       stats = f"ATK {enemy.attack} | DEF {enemy.defense}"
       if is_selected:
-        style = "bold yellow reverse"
+        style = "bold yellow"
       elif not enemy.is_alive():
         style = "dim"
       else:
@@ -118,7 +118,7 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
       nom = f"❯ {item.name}" if is_selected else item.name
       rarity_color = RARITY_COLORS.get(item.rarity, "white")
       rarity_txt = f"[{rarity_color}]{item.rarity}[/]"
-      style = "bold yellow reverse" if is_selected else ""
+      style = "bold yellow" if is_selected else ""
       table.add_row(nom, item.item_type, rarity_txt, style=style)
 
   subtitle = "[dim]↑/↓ naviguer • ⏎ valider • Échap retour[/dim]" if selected_index is not None else None
@@ -148,7 +148,7 @@ def details_objet(objet: Item) -> str:
 
 
 def details_sauvegarde(sauvegarde: SaveDB) -> str:
-  lignes = [f"Joueur : {sauvegarde.player_name}", f"Score : {sauvegarde.score}"]
+  lignes = [f"Joueur : {sauvegarde.player_name}", f"Vague : {sauvegarde.score}"]
   lignes += ["", "Équipe"]
   lignes += [f"{perso.name} - PV {perso.hp}" for perso in sauvegarde.equipe]
   lignes += ["", "Monstres"]
@@ -197,11 +197,11 @@ def VueSelectionCibleObjet(objet: Item, team: List[Character]) -> Callable:
   return inner_VueSelectionCibleObjet
 
 
-def VueTourJoueur(team: List[Character], perso: Character, ennemis: List[Enemy]) -> Callable:
+def VueTourJoueur(team: List[Character], perso: Character, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
   def inner_VueTourJoueur(index: int):
     team_box = _box_equipe(team, titre=f"Tour de {perso.name}", border_style="blue", perso=perso)
     actions_box = Affichage.create_select_box(
-      titre="Choix d'action",
+      titre=f"Vague {vague_num}",
       items=OPTIONS_TOUR,
       index=index,
       box_color="magenta",
@@ -214,12 +214,12 @@ def VueTourJoueur(team: List[Character], perso: Character, ennemis: List[Enemy])
   return inner_VueTourJoueur
 
 
-def VueChoixCible(team: List[Character], perso: Character, ennemis: List[Enemy]) -> Callable:
+def VueChoixCible(team: List[Character], perso: Character, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
   def inner_VueChoixCible(index: int):
     team_box = _box_equipe(team, titre=f"Tour de {perso.name}", border_style="blue", perso=perso)
     dmg = perso.project_damage(ennemis[index])
     details = Affichage.create_info_box(
-      titre="Projection des dégâts",
+      titre=f"Vague {vague_num}",
       info=f"{perso.name} ➔ {ennemis[index].name}\n\nDégâts estimés : {dmg}",
       box_color="magenta",
       text_color="white",
@@ -235,11 +235,11 @@ def VueChoixCible(team: List[Character], perso: Character, ennemis: List[Enemy])
   return inner_VueChoixCible
 
 
-def VueInfoTour(team: List[Character], event: str, ennemis: List[Enemy]) -> Callable:
+def VueInfoTour(team: List[Character], event: str, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
   def inner_VueInfoTour(index: int):
     team_box = _box_equipe(team, titre="Équipe", border_style="blue")
     event_box = Affichage.create_info_box(
-      titre="Événement",
+      titre=f"Vague {vague_num}",
       info=event,
       box_color="magenta",
       text_color="white",
@@ -329,7 +329,7 @@ def VueChargerSauvegarde(sauvegardes: List[SaveDB]) -> Callable:
   def inner_VueChargerSauvegarde(index: int):
     selected_box = Affichage.create_select_box(
       titre="Charger une sauvegarde",
-      items=[f"{save.player_name} - Score {save.score}" for save in sauvegardes],
+      items=[f"{save.player_name} - Vague {save.score}" for save in sauvegardes],
       index=index,
       box_color="blue",
       text_color="white",
