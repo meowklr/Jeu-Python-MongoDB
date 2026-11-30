@@ -158,12 +158,13 @@ class Game:
           "player_name": self.player.name,
           "score": self.player.score,
         })
-        choice = Affichage.display_vue(
+        choice_index = Affichage.display_vue(
           VueGameOver(self.player, self.vague.current_vague),
           max_index=len(OPTIONS_GAME_OVER),
           pause=1.0,
         )
-        if choice in (1, None):
+        choice = OPTIONS_GAME_OVER[choice_index] if choice_index is not None else None
+        if choice in ("Quitter", None):
           self.exit()
         break
 

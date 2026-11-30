@@ -9,21 +9,23 @@ def main():
   try:
     with Affichage.console.screen(hide_cursor=False):
       while True:
-        start_choice = Affichage.display_vue(
+        choice_index = Affichage.display_vue(
           VueEcranTitre(),
           max_index=len(OPTIONS_ECRAN_TITRE),
           pause=0.5,
         )
-        if start_choice == 0:
+        start_choice = OPTIONS_ECRAN_TITRE[choice_index] if choice_index is not None else None
+
+        if start_choice == "Nouvelle Partie":
           player_name = Affichage.demander_input("Entrez votre nom de joueur :", min_len=3, max_len=20)
           if player_name is None:
             continue
           game.start_new_game(Player(player_name))
-        elif start_choice == 1:
+        elif start_choice == "Charger Partie":
           game.load_game()
-        elif start_choice == 2:
+        elif start_choice == "Leaderboard":
           game.show_leaderboard()
-        elif start_choice in (3, None):
+        elif start_choice in ("Quitter", None):
           Affichage.display_vue(VueQuitter())
           break
   except KeyboardInterrupt:
