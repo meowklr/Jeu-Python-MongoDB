@@ -396,10 +396,10 @@ def vue_leaderboard(scores: List[ScoreDB]) -> Callable:
     table.add_column("Score", justify="right", style="green")
 
     if not scores:
-      table.add_row("", "[dim]Aucun score enregistré[/]", "")
+      table.add_row("", "[dim]Aucun score enregistré[/]", "", style="dim")
     else:
       for rang, score in enumerate(scores, start=1):
-        table.add_row(str(rang), score.player_name, str(score.score))
+        table.add_row(str(rang), score.player_name, str(score.score), style=STYLE_SELECTED if rang == 1 else "")
 
     return Panel(
       table,
@@ -410,7 +410,7 @@ def vue_leaderboard(scores: List[ScoreDB]) -> Callable:
       border_style="yellow",
       height=Affichage.BOX_HEIGHT,
       expand=True,
-      padding=(1, 2),
+      padding=(1, 20),
     )
 
   return render
