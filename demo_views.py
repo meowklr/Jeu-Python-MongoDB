@@ -103,7 +103,7 @@ DEMOS = [
   ("vue_ecran_titre", vue_ecran_titre(), 4),
   ("vue_selection_equipe", vue_selection_equipe(team, personnages_disponibles),
    len(personnages_disponibles)),
-  ("vue_tour_joueur", vue_tour_joueur(team, guerrier, ennemis), 3),
+  ("vue_tour_joueur", vue_tour_joueur(team, guerrier, ennemis), 4),
   ("vue_choix_cible", vue_choix_cible(team, guerrier, ennemis), len(ennemis)),
   ("vue_info_tour", vue_info_tour(team, evenement, ennemis), 1),
   ("vue_inventaire", vue_inventaire(inventaire, team), len(inventaire)),
