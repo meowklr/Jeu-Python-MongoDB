@@ -1,6 +1,9 @@
 from typing import Callable, List
+from rich.console import Group
 from rich.panel import Panel
+from rich.rule import Rule
 from rich.table import Table
+from rich.text import Text
 from ui.display import Affichage
 from core.entities import Character, Enemy
 from core.items import Equipable, Item
@@ -174,46 +177,92 @@ def _format_stats(stats: dict) -> str:
   return ", ".join(f"{STAT_LABELS.get(k, k)} {v:+d}" for k, v in stats.items())
 
 
-def _preview_equipable(objet: Item, hero: Character) -> List[str]:
+def _format_delta(delta: int) -> str:
+  if delta > 0:
+    return f"[bold green]{delta:+d}[/]"
+  if delta < 0:
+    return f"[bold red]{delta:+d}[/]"
+  return "[dim]0[/]"
+
+
+def _bloc_equipement_hero(objet: Item, hero: Character) -> Text:
+  texte = Text()
+  if not hero.equipment:
+    texte.append("Aucun équipement", style="dim")
+    return texte
+
+  for i, item in enumerate(hero.equipment):
+    if i > 0:
+      texte.append("\n")
+    remplace = isinstance(objet, Equipable) and objet.item_type == item.item_type
+    texte.append(item.name, style="red" if remplace else "yellow")
+    texte.append(f" ({_format_stats(item.stats)})", style="dim")
+  return texte
+
+
+def _add_equipable_effects(table: Table, objet: Item, hero: Character):
   old = hero.get_equipment(objet.item_type)
-  lignes = [f"Remplace : {old.name}" if old else f"Slot libre ({objet.item_type})"]
   checks = [("ATK", "attack", hero.attack), ("DEF", "defense", hero.defense), ("PV max", "hp", hero.max_hp)]
   for label, key, before in checks:
     old_val = old.stats.get(key, 0) if old else 0
     new_val = objet.stats.get(key, 0)
     after = max(0, before - old_val + new_val) if key == "defense" else before - old_val + new_val
     if after != before:
-      lignes.append(f"{label} : {before} ➔ {after} ({after - before:+d})")
-  return lignes
+      table.add_row(label, f"{before} > {after}", _format_delta(after - before))
 
 
-def _preview_consumable(objet: Item, hero: Character) -> List[str]:
-  lignes = []
+def _add_consumable_effects(table: Table, objet: Item, hero: Character):
   if "hp" in objet.stats:
     after = min(hero.max_hp, hero.hp + objet.stats["hp"])
-    lignes.append(f"PV : {hero.hp}/{hero.max_hp} ➔ {after}/{hero.max_hp} ({after - hero.hp:+d})")
+    delta = after - hero.hp
+    transition = f"{hero.hp}/{hero.max_hp} > {after}/{hero.max_hp}" if delta > 0 else "[dim]PV déjà au max[/]"
+    table.add_row("PV", transition, _format_delta(delta))
   if "attack" in objet.stats:
-    after = hero.attack + objet.stats["attack"]
-    lignes.append(f"ATK : {hero.attack} ➔ {after} ({objet.stats['attack']:+d})")
+    d = objet.stats["attack"]
+    table.add_row("ATK", f"{hero.attack} > {hero.attack + d}", _format_delta(d))
   if "defense" in objet.stats:
-    after = hero.defense + objet.stats["defense"]
-    lignes.append(f"DEF : {hero.defense} ➔ {after} ({objet.stats['defense']:+d})")
-  return lignes
+    d = objet.stats["defense"]
+    table.add_row("DEF", f"{hero.defense} > {hero.defense + d}", _format_delta(d))
 
 
-def _preview_item_on_hero(objet: Item, hero: Character) -> str:
-  lignes = [f"── {hero.name} ──"]
-  if hero.equipment:
-    lignes += [f"• {item.name} ({_format_stats(item.stats)})" for item in hero.equipment]
-  else:
-    lignes.append("• Aucun équipement")
+def _table_effet_objet(objet: Item, hero: Character) -> Table:
+  table = Table(expand=True, box=None, show_header=False, padding=(0, 1))
+  table.add_column(style=STYLE_LABEL, width=8)
+  table.add_column()
+  table.add_column(justify="right")
 
-  lignes.append("")
   if isinstance(objet, Equipable):
-    lignes += _preview_equipable(objet, hero)
+    _add_equipable_effects(table, objet, hero)
   else:
-    lignes += _preview_consumable(objet, hero)
-  return "\n".join(lignes)
+    _add_consumable_effects(table, objet, hero)
+
+  if table.row_count == 0:
+    table.add_row("", "[dim]Aucun changement[/]", "")
+  return table
+
+
+def _box_apercu_objet(objet: Item, hero: Character) -> Panel:
+  rarity_color = RARITY_COLORS.get(objet.rarity, "white")
+  rarity = "commun" if objet.rarity == "commune" and objet.item_type in ("consommable", "accessoire") else objet.rarity
+  body = Group(
+    Text(objet.name, style=rarity_color, justify="center"),
+    Text(f"{objet.item_type.capitalize()} {rarity} | {_format_stats(objet.stats)}", style="dim", justify="center"),
+    Text(""),
+    Rule(hero.name, style="cyan"),
+    _bloc_equipement_hero(objet, hero),
+    Text(""),
+    Rule("Effet", style="magenta"),
+    _table_effet_objet(objet, hero),
+  )
+  return Panel(
+    body,
+    title="[bold magenta]✦ Aperçu ✦[/]",
+    title_align="center",
+    border_style="magenta",
+    height=Affichage.BOX_HEIGHT,
+    expand=True,
+    padding=(1, 2),
+  )
 
 
 def vue_inventaire(inventaire: List[Item], team: List[Character]) -> Callable:
@@ -244,15 +293,15 @@ def vue_selection_cible_objet(objet: Item, team: List[Character]) -> Callable:
       border_style="blue",
       selected_index=index,
     )
-    info = details_objet(objet)
     if team:
-      info += "\n\n" + _preview_item_on_hero(objet, team[index])
-    details = Affichage.create_info_box(
-      titre="Détails & Aperçu",
-      info=info,
-      box_color="magenta",
-      text_color="white",
-    )
+      details = _box_apercu_objet(objet, team[index])
+    else:
+      details = Affichage.create_info_box(
+        titre="Aperçu",
+        info=details_objet(objet),
+        box_color="magenta",
+        text_color="white",
+      )
     return create_columns([selected_box, details], ratios=[3, 2])
 
   return render
@@ -367,6 +416,41 @@ def vue_leaderboard(scores: List[ScoreDB]) -> Callable:
   return render
 
 
+def _box_recap_game_over(player, vague_num: int) -> Panel:
+  stats_table = Table(expand=False, box=None, show_header=False, padding=(0, 3, 0, 0))
+  stats_table.add_column(style="dim")
+  stats_table.add_column()
+  stats_table.add_row("Joueur", f"[{STYLE_LABEL}]{player.name}[/]")
+  stats_table.add_row("Vagues vaincues", f"[{STYLE_SELECTED}]{player.score}[/]")
+  stats_table.add_row("Vague fatale", f"[bold red]Vague {vague_num}[/]")
+  stats_table.add_row("Objets dans l'inventaire", f"[{STYLE_ACCENT}]{len(player.inventory)}[/]")
+
+  team_table = Table(expand=True, box=None, show_header=True, header_style=STYLE_ACCENT)
+  team_table.add_column("Héros", style=STYLE_LABEL)
+  team_table.add_column("Stats", style="green")
+  team_table.add_column("Équipement", style="yellow")
+  for m in player.team:
+    stats = f"ATK {m.attack} | DEF {m.defense} | PV {m.max_hp}"
+    equip = ", ".join(i.name for i in m.equipment) if m.equipment else "[dim]Aucun[/]"
+    team_table.add_row(m.name, stats, equip)
+
+  body = Group(
+    stats_table,
+    Text(""),
+    Rule("Équipe finale", style="yellow"),
+    team_table,
+  )
+  return Panel(
+    body,
+    title=f"[{STYLE_SELECTED}]✦ Fin de partie ✦[/]",
+    title_align="center",
+    border_style="yellow",
+    height=Affichage.BOX_HEIGHT,
+    expand=True,
+    padding=(1, 2),
+  )
+
+
 def vue_game_over(player=None, vague_num: int = 1) -> Callable:
   def render(index: int):
     actions_box = Affichage.create_select_box(
@@ -379,26 +463,7 @@ def vue_game_over(player=None, vague_num: int = 1) -> Callable:
     )
     if player is None:
       return actions_box
-
-    lignes = [
-      f"Joueur : {player.name}",
-      f"Vague atteinte : {vague_num}",
-      f"Vagues vaincues : {player.score}",
-      f"Objets en sac : {len(player.inventory)}",
-      "",
-      "Équipe finale :",
-    ]
-    for m in player.team:
-      equip = ", ".join(i.name for i in m.equipment) if m.equipment else "Aucun"
-      lignes.append(f"• {m.name} ({equip})")
-
-    recap_box = Affichage.create_info_box(
-      titre="Récapitulatif",
-      info="\n".join(lignes),
-      box_color="yellow",
-      text_color="white",
-    )
-    return create_columns([recap_box, actions_box], ratios=[3, 2])
+    return create_columns([_box_recap_game_over(player, vague_num), actions_box], ratios=[3, 2])
 
   return render
 
