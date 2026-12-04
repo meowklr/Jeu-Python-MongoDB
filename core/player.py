@@ -3,6 +3,7 @@ from ui.display import Affichage
 from ui.views import VueSelectionEquipe, VueSelectionCibleObjet, VueInventaire
 
 INVENTORY_ORDER = {"consommable": 0, "arme": 1, "armure": 2, "accessoire": 3}
+MAX_SAME_CONSUMABLE = 10
 
 #player
 class Player:
@@ -64,6 +65,17 @@ class Player:
     self.use_item(item, target)
     return f"{item.name} utilisé(e) sur {target.name}."
 
+  def add_item(self, item):
+    inv_count = sum(1 for i in self.inventory if i.name == item.name)
+    if isinstance(item, Equipable):
+      equipped_count = sum(1 for m in self.team for i in m.equipment if i.name == item.name)
+      if inv_count + equipped_count >= len(self.team):
+        return False
+    elif inv_count >= MAX_SAME_CONSUMABLE:
+      return False
+    self.inventory.append(item)
+    return True
+
   def use_item(self, item, target):
     if isinstance(item, Consumable):
       item.use(target)
@@ -72,6 +84,6 @@ class Player:
       if not target.is_slot_available(item.item_type):
         old_item = target.get_equipment(item.item_type)
         target.unequip_item(old_item)
-        self.inventory.append(old_item)
+        self.add_item(old_item)
       target.equip_item(item)
       self.inventory.remove(item)

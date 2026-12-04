@@ -3,7 +3,7 @@ from rich.panel import Panel
 from rich.table import Table
 from ui.display import Affichage
 from core.entities import Character, Enemy
-from core.items import Item
+from core.items import Equipable, Item
 from db.models import SaveDB, ScoreDB
 
 OPTIONS_TOUR = ["Attaquer", "Inventaire", "Passer", "Sauver & Quitter"]
@@ -175,17 +175,54 @@ def VueInventaire(inventaire: List[Item], team: List[Character]) -> Callable:
     return details_objet(inventaire[index])
 
   def inner_VueInventaire(index: int):
-    selected_box = _box_objets(inventaire, titre="Inventaire", border_style="blue", selected_index=index)
+    selected_box = _box_objets(inventaire, titre="Inventaire", border_style="cyan", selected_index=index)
     details = Affichage.create_info_box(
       titre="Détails",
       info=create_details_info(index),
       box_color="magenta",
       text_color="white",
     )
-    team_box = _box_equipe(team, titre="Équipe", border_style="green")
-    return create_columns([selected_box, details, team_box], ratios=[3, 2, 4])
+    team_box = _box_equipe(team, titre="Équipe", border_style="blue")
+    return create_columns([selected_box, details, team_box], ratios=[3, 3, 4])
 
   return inner_VueInventaire
+
+
+def _format_stats(stats: dict) -> str:
+  return ", ".join(f"{STAT_LABELS.get(k, k)} {v:+d}" for k, v in stats.items())
+
+
+def _preview_item_on_hero(objet: Item, hero: Character) -> str:
+  lignes = [f"── {hero.name} ──"]
+  if hero.equipment:
+    for item in hero.equipment:
+      lignes.append(f"• {item.name} ({_format_stats(item.stats)})")
+  else:
+    lignes.append("• Aucun équipement")
+
+  lignes.append("")
+  if isinstance(objet, Equipable):
+    old = hero.get_equipment(objet.item_type)
+    lignes.append(f"Remplace : {old.name}" if old else f"Slot libre ({objet.item_type})")
+    checks = [("ATK", "attack", hero.attack), ("DEF", "defense", hero.defense), ("PV max", "hp", hero.max_hp)]
+    for label, key, before in checks:
+      old_val = old.stats.get(key, 0) if old else 0
+      new_val = objet.stats.get(key, 0)
+      after = max(0, before - old_val + new_val) if key == "defense" else before - old_val + new_val
+      if after != before:
+        lignes.append(f"{label} : {before} ➔ {after} ({after - before:+d})")
+  else:
+    if "hp" in objet.stats:
+      after = min(hero.max_hp, hero.hp + objet.stats["hp"])
+      lignes.append(f"PV : {hero.hp}/{hero.max_hp} ➔ {after}/{hero.max_hp} ({after - hero.hp:+d})")
+    if "attack" in objet.stats:
+      after = hero.attack + objet.stats["attack"]
+      lignes.append(f"ATK : {hero.attack} ➔ {after} ({objet.stats['attack']:+d})")
+    if "defense" in objet.stats:
+      after = hero.defense + objet.stats["defense"]
+      lignes.append(f"DEF : {hero.defense} ➔ {after} ({objet.stats['defense']:+d})")
+
+  return "\n".join(lignes)
 
 
 def VueSelectionCibleObjet(objet: Item, team: List[Character]) -> Callable:
@@ -196,9 +233,12 @@ def VueSelectionCibleObjet(objet: Item, team: List[Character]) -> Callable:
       border_style="blue",
       selected_index=index,
     )
+    info = details_objet(objet)
+    if team:
+      info += "\n\n" + _preview_item_on_hero(objet, team[index])
     details = Affichage.create_info_box(
-      titre="Détails de l'objet",
-      info=details_objet(objet),
+      titre="Détails & Aperçu",
+      info=info,
       box_color="magenta",
       text_color="white",
     )
@@ -240,7 +280,7 @@ def VueChoixCible(team: List[Character], perso: Character, ennemis: List[Enemy],
       border_style="red",
       selected_index=index,
     )
-    return create_columns([team_box, details, selected_box], ratios=[4, 2, 3])
+    return create_columns([team_box, details, selected_box], ratios=[4, 3, 3])
 
   return inner_VueChoixCible
 
@@ -255,7 +295,7 @@ def VueInfoTour(team: List[Character], event: str, ennemis: List[Enemy], vague_n
       text_color="white",
     )
     ennemis_box = _box_ennemis(ennemis, titre="Ennemis", border_style="red")
-    return create_columns([team_box, event_box, ennemis_box], ratios=[4, 2, 3])
+    return create_columns([team_box, event_box, ennemis_box], ratios=[4, 3, 3])
 
   return inner_VueInfoTour
 

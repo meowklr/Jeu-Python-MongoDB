@@ -99,11 +99,12 @@ class Vague:
     event = f"{member.name} attaque {target.name} et inflige {damages} dégâts."
     loots = []
     if not target.is_alive():
-      loots = target.drop_loot()
-      player.inventory.extend(loots)
+      loots = [item for item in target.drop_loot() if player.add_item(item)]
       event += f"\n{target.name} est vaincu !"
       if loots:
         event += "\nLoot : " + ", ".join(item.name for item in loots)
+      if not self._get_alive_enemies():
+        event += f"\n\nVague {self.current_vague} terminée ! Partie sauvegardée."
     return event, loots
 
   def _play_member_turn(self, player, member):
@@ -130,7 +131,7 @@ class Vague:
 
       Affichage.display_vue(
         VueInfoTour(player.team, event, self.enemies, self.current_vague),
-        pause=0.8 if loots else 0,
+        pause=0.8 if (loots or not self._get_alive_enemies()) else 0,
       )
       return True
 
@@ -152,7 +153,12 @@ class Vague:
       target = random.choice(living_members)
       damages = enemy.attack_target(target)
       event = f"{enemy.name} attaque {target.name} et inflige {damages} dégâts."
-      Affichage.display_vue(VueInfoTour(player.team, event, self.enemies, self.current_vague))
+      if not target.is_alive():
+        event += f"\n{target.name} est KO !"
+      Affichage.display_vue(
+        VueInfoTour(player.team, event, self.enemies, self.current_vague),
+        pause=0.8 if not target.is_alive() else 0,
+      )
 
   def play_vague(self, player):
     while player.is_team_alive() and self._get_alive_enemies():
