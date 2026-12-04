@@ -7,17 +7,17 @@ from core.entities import Character, Enemy
 from core.items import Consumable, Equipable
 from db.models import CharacterSaveDB, MonsterSaveDB, SaveDB, ScoreDB
 from ui.views import (
-  VueChargerSauvegarde,
-  VueChoixCible,
-  VueEcranTitre,
-  VueGameOver,
-  VueInfoTour,
-  VueInventaire,
-  VueLeaderboard,
-  VueQuitter,
-  VueSelectionCibleObjet,
-  VueSelectionEquipe,
-  VueTourJoueur,
+  vue_charger_sauvegarde,
+  vue_choix_cible,
+  vue_ecran_titre,
+  vue_game_over,
+  vue_info_tour,
+  vue_inventaire,
+  vue_leaderboard,
+  vue_quitter,
+  vue_selection_cible_objet,
+  vue_selection_equipe,
+  vue_tour_joueur,
 )
 
 # ===== Objets =====
@@ -100,21 +100,21 @@ evenement = (
 
 # (nom affiché, vue, nombre de choix possibles dans la vue)
 DEMOS = [
-  ("VueEcranTitre", VueEcranTitre(), 4),
-  ("VueSelectionEquipe", VueSelectionEquipe(team, personnages_disponibles),
+  ("vue_ecran_titre", vue_ecran_titre(), 4),
+  ("vue_selection_equipe", vue_selection_equipe(team, personnages_disponibles),
    len(personnages_disponibles)),
-  ("VueTourJoueur", VueTourJoueur(team, guerrier, ennemis), 3),
-  ("VueChoixCible", VueChoixCible(team, guerrier, ennemis), len(ennemis)),
-  ("VueInfoTour", VueInfoTour(team, evenement, ennemis), 1),
-  ("VueInventaire", VueInventaire(inventaire, team), len(inventaire)),
-  ("VueInventaire (vide)", VueInventaire([], team), 1),
-  ("VueSelectionCibleObjet", VueSelectionCibleObjet(potion, team), len(team)),
-  ("VueGameOver", VueGameOver(), 2),
-  ("VueLeaderboard", VueLeaderboard(scores), 1),
-  ("VueLeaderboard (vide)", VueLeaderboard([]), 1),
-  ("VueChargerSauvegarde", VueChargerSauvegarde(sauvegardes), len(sauvegardes)),
-  ("VueChargerSauvegarde (vide)", VueChargerSauvegarde([]), 1),
-  ("VueQuitter", VueQuitter(), 1),
+  ("vue_tour_joueur", vue_tour_joueur(team, guerrier, ennemis), 3),
+  ("vue_choix_cible", vue_choix_cible(team, guerrier, ennemis), len(ennemis)),
+  ("vue_info_tour", vue_info_tour(team, evenement, ennemis), 1),
+  ("vue_inventaire", vue_inventaire(inventaire, team), len(inventaire)),
+  ("vue_inventaire (vide)", vue_inventaire([], team), 1),
+  ("vue_selection_cible_objet", vue_selection_cible_objet(potion, team), len(team)),
+  ("vue_game_over", vue_game_over(), 2),
+  ("vue_leaderboard", vue_leaderboard(scores), 1),
+  ("vue_leaderboard (vide)", vue_leaderboard([]), 1),
+  ("vue_charger_sauvegarde", vue_charger_sauvegarde(sauvegardes), len(sauvegardes)),
+  ("vue_charger_sauvegarde (vide)", vue_charger_sauvegarde([]), 1),
+  ("vue_quitter", vue_quitter(), 1),
 ]
 
 

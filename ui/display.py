@@ -59,6 +59,25 @@ class Affichage:
       cls.console.file.flush()
 
   @classmethod
+  def _render_input_panel(cls, prompt: str, valeur: str, erreur: str) -> Panel:
+    texte = Text(justify="center")
+    texte.append(f"\n\n{prompt}\n\n", style="white")
+    texte.append(f"❯ {valeur}_ ❮", style="bold yellow")
+    if erreur:
+      texte.append(f"\n\n{erreur}", style="bold red")
+    return Panel(
+      texte,
+      title="[bold cyan]✦ Morghul's Chronicles ✦[/]",
+      title_align="center",
+      subtitle="[dim]⏎ valider • Échap retour[/dim]",
+      subtitle_align="center",
+      border_style="cyan",
+      height=cls.BOX_HEIGHT,
+      expand=True,
+      padding=(1, 2),
+    )
+
+  @classmethod
   def demander_input(cls, prompt: str, min_len: int = 0, max_len: int = 20):
     valeur = ""
     erreur = ""
@@ -67,22 +86,7 @@ class Affichage:
       while True:
         cls.BOX_HEIGHT = max(10, cls.console.size.height - 2)
         cls.console.clear()
-        texte = Text(justify="center")
-        texte.append(f"\n\n{prompt}\n\n", style="white")
-        texte.append(f"❯ {valeur}_ ❮", style="bold yellow")
-        if erreur:
-          texte.append(f"\n\n{erreur}", style="bold red")
-        cls.console.print(Panel(
-          texte,
-          title="[bold cyan]✦ Morghul's Chronicles ✦[/]",
-          title_align="center",
-          subtitle="[dim]⏎ valider • Échap retour[/dim]",
-          subtitle_align="center",
-          border_style="cyan",
-          height=cls.BOX_HEIGHT,
-          expand=True,
-          padding=(1, 2),
-        ), end="")
+        cls.console.print(cls._render_input_panel(prompt, valeur, erreur), end="")
         cls.console.file.flush()
 
         touche = readchar.readkey()

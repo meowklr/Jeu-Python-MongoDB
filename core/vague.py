@@ -2,7 +2,7 @@ import random
 from core.entities import Enemy
 from core.items import create_items
 from ui.display import Affichage
-from ui.views import OPTIONS_TOUR, VueChoixCible, VueInfoTour, VueTourJoueur
+from ui.views import OPTIONS_TOUR, vue_choix_cible, vue_info_tour, vue_tour_joueur
 
 
 class Vague:
@@ -78,7 +78,7 @@ class Vague:
 
   def _choose_action(self, player, member, alive_enemies):
     action_index = Affichage.display_vue(
-      VueTourJoueur(player.team, member, alive_enemies, self.current_vague),
+      vue_tour_joueur(player.team, member, alive_enemies, self.current_vague),
       max_index=len(OPTIONS_TOUR),
     )
     if action_index is None:
@@ -87,7 +87,7 @@ class Vague:
 
   def _choose_target(self, player, member, alive_enemies):
     target_index = Affichage.display_vue(
-      VueChoixCible(player.team, member, alive_enemies, self.current_vague),
+      vue_choix_cible(player.team, member, alive_enemies, self.current_vague),
       max_index=len(alive_enemies),
     )
     if target_index is None:
@@ -107,6 +107,19 @@ class Vague:
         event += f"\n\nVague {self.current_vague} terminée ! Partie sauvegardée."
     return event, loots
 
+  def _execute_action(self, action, player, member, alive_enemies):
+    if action == "Attaquer":
+      target = self._choose_target(player, member, alive_enemies)
+      if target is None:
+        return None
+      return self._do_attack(member, target, player)
+    if action == "Inventaire":
+      event = player.check_inventory()
+      return (event, []) if event is not None else None
+    if action == "Passer":
+      return f"{member.name} passe son tour.", []
+    raise ValueError(f"Action inconnue : {action}")
+
   def _play_member_turn(self, player, member):
     alive_enemies = self._get_alive_enemies()
     while True:
@@ -114,23 +127,13 @@ class Vague:
       if action in ("Sauver & Quitter", None):
         return False
 
-      loots = []
-      if action == "Attaquer":
-        target = self._choose_target(player, member, alive_enemies)
-        if target is None:
-          continue
-        event, loots = self._do_attack(member, target, player)
-      elif action == "Inventaire":
-        event = player.check_inventory()
-        if event is None:
-          continue
-      elif action == "Passer":
-        event = f"{member.name} passe son tour."
-      else:
-        raise ValueError(f"Action inconnue : {action}")
+      result = self._execute_action(action, player, member, alive_enemies)
+      if result is None:
+        continue
 
+      event, loots = result
       Affichage.display_vue(
-        VueInfoTour(player.team, event, self.enemies, self.current_vague),
+        vue_info_tour(player.team, event, self.enemies, self.current_vague),
         pause=0.8 if (loots or not self._get_alive_enemies()) else 0,
       )
       return True
@@ -156,7 +159,7 @@ class Vague:
       if not target.is_alive():
         event += f"\n{target.name} est KO !"
       Affichage.display_vue(
-        VueInfoTour(player.team, event, self.enemies, self.current_vague),
+        vue_info_tour(player.team, event, self.enemies, self.current_vague),
         pause=0.8 if not target.is_alive() else 0,
       )
 

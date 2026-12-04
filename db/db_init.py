@@ -10,6 +10,9 @@ from db.models import (
   VagueDB,
 )
 
+RARITY_EPIQUE = "épique"
+RARITY_LEGENDAIRE = "légendaire"
+
 CharacterList = [char.to_dict() for char in [
   CharacterDB(name="Mercenaire", hp=100, defense=10, attack=16),
   CharacterDB(name="Pyromage", hp=75, defense=5, attack=23),
@@ -41,17 +44,17 @@ ItemList = [
        effect={"defense": 10}, consumable=False),
   Item(name="Arc de chasse", item_type="arme", rarity="rare",
        effect={"attack": 12}, consumable=False),
-  Item(name="Lame venimeuse", item_type="arme", rarity="épique",
+  Item(name="Lame venimeuse", item_type="arme", rarity=RARITY_EPIQUE,
        effect={"attack": 20}, consumable=False),
-  Item(name="Égide d'argent", item_type="armure", rarity="épique",
+  Item(name="Égide d'argent", item_type="armure", rarity=RARITY_EPIQUE,
        effect={"defense": 20}, consumable=False),
-  Item(name="Excalibur", item_type="arme", rarity="légendaire",
+  Item(name="Excalibur", item_type="arme", rarity=RARITY_LEGENDAIRE,
        effect={"attack": 50, "defense": -10}, consumable=False),
-  Item(name="Cape d'ombre", item_type="armure", rarity="épique",
+  Item(name="Cape d'ombre", item_type="armure", rarity=RARITY_EPIQUE,
        effect={"defense": 20}, consumable=False),
   Item(name="Bottes légères", item_type="armure", rarity="rare",
        effect={"defense": 5, "attack": 5}, consumable=False),
-  Item(name="Lame Vorpaline", item_type="arme", rarity="légendaire",
+  Item(name="Lame Vorpaline", item_type="arme", rarity=RARITY_LEGENDAIRE,
        effect={"attack": 65, "defense": -20}, consumable=False),
   Item(name="Élixir de vie", item_type="consommable",
        rarity="rare", effect={"hp": 150}, consumable=True),
@@ -61,9 +64,9 @@ ItemList = [
        effect={"attack": 15}, consumable=False),
   Item(name="Heaume en fer", item_type="armure", rarity="commune",
        effect={"defense": 4}, consumable=False),
-  Item(name="Pendentif draconique", item_type="accessoire", rarity="épique",
+  Item(name="Pendentif draconique", item_type="accessoire", rarity=RARITY_EPIQUE,
        effect={"attack": 15, "defense": 15}, consumable=False),
-  Item(name="Bâton astral", item_type="arme", rarity="légendaire",
+  Item(name="Bâton astral", item_type="arme", rarity=RARITY_LEGENDAIRE,
        effect={"attack": 45, "hp": 40}, consumable=False),
 ]
 ItemListDict = [item.to_dict() for item in ItemList]
@@ -71,8 +74,8 @@ ItemListDict = [item.to_dict() for item in ItemList]
 RarityList = [rarity.to_dict() for rarity in [
   Rarity(name="commune", drop_rate=0.7),
   Rarity(name="rare", drop_rate=0.4),
-  Rarity(name="épique", drop_rate=0.15),
-  Rarity(name="légendaire", drop_rate=0.05),
+  Rarity(name=RARITY_EPIQUE, drop_rate=0.15),
+  Rarity(name=RARITY_LEGENDAIRE, drop_rate=0.05),
 ]]
 
 EnemyList = [
@@ -179,3 +182,4 @@ if __name__ == "__main__":
   print("Database populated:")
   for name in database.list_collection_names():
     print(f"  {name}: {database[name].count_documents({})} documents")
+  client.close()

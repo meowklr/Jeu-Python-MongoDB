@@ -7,7 +7,7 @@ from core.player import Player
 from core.vague import Vague
 from db.models import CharacterSaveDB, MonsterSaveDB, SaveDB, ScoreDB
 from ui.display import Affichage
-from ui.views import OPTIONS_GAME_OVER, VueChargerSauvegarde, VueGameOver, VueLeaderboard
+from ui.views import OPTIONS_GAME_OVER, vue_charger_sauvegarde, vue_game_over, vue_leaderboard
 
 
 class Game:
@@ -85,7 +85,7 @@ class Game:
   def load_game(self):
     docs = list(self.db["saves"].find())
     if not docs:
-      Affichage.display_vue(VueChargerSauvegarde([]))
+      Affichage.display_vue(vue_charger_sauvegarde([]))
       return False
 
     items_dict = {doc["name"]: doc for doc in self.db["items"].find()}
@@ -102,7 +102,7 @@ class Game:
       for doc in docs
     ]
 
-    index = Affichage.display_vue(VueChargerSauvegarde(sauvegardes), max_index=len(sauvegardes))
+    index = Affichage.display_vue(vue_charger_sauvegarde(sauvegardes), max_index=len(sauvegardes))
     if index is None:
       return False
 
@@ -159,7 +159,7 @@ class Game:
           "score": self.player.score,
         })
         choice_index = Affichage.display_vue(
-          VueGameOver(self.player, self.vague.current_vague),
+          vue_game_over(self.player, self.vague.current_vague),
           max_index=len(OPTIONS_GAME_OVER),
           pause=1.0,
         )
@@ -171,7 +171,7 @@ class Game:
   def show_leaderboard(self):
     docs = list(self.db["scores"].find().sort("score", pymongo.DESCENDING).limit(10))
     scores = [ScoreDB(player_name=doc["player_name"], score=doc["score"]) for doc in docs]
-    Affichage.display_vue(VueLeaderboard(scores))
+    Affichage.display_vue(vue_leaderboard(scores))
 
   def exit(self):
     self.client.close()

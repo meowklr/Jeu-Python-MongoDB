@@ -1,6 +1,6 @@
 from core.items import Equipable, Consumable
 from ui.display import Affichage
-from ui.views import VueSelectionEquipe, VueSelectionCibleObjet, VueInventaire
+from ui.views import vue_inventaire, vue_selection_cible_objet, vue_selection_equipe
 
 INVENTORY_ORDER = {"consommable": 0, "arme": 1, "armure": 2, "accessoire": 3}
 MAX_SAME_CONSUMABLE = 10
@@ -32,7 +32,7 @@ class Player:
 
   def pick_character(self, available_characters):
     index = Affichage.display_vue(
-      VueSelectionEquipe(self.team, available_characters),
+      vue_selection_equipe(self.team, available_characters),
       max_index=len(available_characters),
     )
     if index is None:
@@ -45,10 +45,10 @@ class Player:
   def check_inventory(self):
     self.inventory.sort(key=lambda i: (INVENTORY_ORDER.get(i.item_type, 99), i.name))
     if not self.inventory:
-      Affichage.display_vue(VueInventaire(self.inventory, self.team))
+      Affichage.display_vue(vue_inventaire(self.inventory, self.team))
       return None
 
-    item_index = Affichage.display_vue(VueInventaire(self.inventory, self.team), max_index=len(self.inventory))
+    item_index = Affichage.display_vue(vue_inventaire(self.inventory, self.team), max_index=len(self.inventory))
     if item_index is None:
       return None
 
@@ -57,7 +57,7 @@ class Player:
     if not targets:
       return None
 
-    target_index = Affichage.display_vue(VueSelectionCibleObjet(item, targets), max_index=len(targets))
+    target_index = Affichage.display_vue(vue_selection_cible_objet(item, targets), max_index=len(targets))
     if target_index is None:
       return None
 

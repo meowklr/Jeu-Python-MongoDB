@@ -1,7 +1,7 @@
 from core.player import Player
 from core.game import Game
 from ui.display import Affichage
-from ui.views import OPTIONS_ECRAN_TITRE, VueEcranTitre, VueQuitter
+from ui.views import OPTIONS_ECRAN_TITRE, vue_ecran_titre, vue_quitter
 
 
 def main():
@@ -10,7 +10,7 @@ def main():
     with Affichage.console.screen(hide_cursor=False):
       while True:
         choice_index = Affichage.display_vue(
-          VueEcranTitre(),
+          vue_ecran_titre(),
           max_index=len(OPTIONS_ECRAN_TITRE),
           pause=0.5,
         )
@@ -26,7 +26,7 @@ def main():
         elif start_choice == "Leaderboard":
           game.show_leaderboard()
         elif start_choice in ("Quitter", None):
-          Affichage.display_vue(VueQuitter())
+          Affichage.display_vue(vue_quitter())
           break
   except KeyboardInterrupt:
     pass

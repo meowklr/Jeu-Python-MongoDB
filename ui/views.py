@@ -10,12 +10,19 @@ OPTIONS_TOUR = ["Attaquer", "Inventaire", "Passer", "Sauver & Quitter"]
 OPTIONS_ECRAN_TITRE = ["Nouvelle Partie", "Charger Partie", "Leaderboard", "Quitter"]
 OPTIONS_GAME_OVER = ["Retour à l'écran titre", "Quitter"]
 
+STYLE_SELECTED = "bold yellow"
+STYLE_ACCENT = "bold cyan"
+STYLE_LABEL = "bold white"
+TITRE_EQUIPE = "Équipe"
+
 RARITY_COLORS = {
   "commune": "white",
   "rare": "cyan",
   "épique": "magenta",
-  "légendaire": "bold yellow",
+  "légendaire": STYLE_SELECTED,
 }
+
+STAT_LABELS = {"hp": "PV", "attack": "ATK", "defense": "DEF"}
 
 
 def create_columns(cols, ratios=None) -> Table:
@@ -29,9 +36,26 @@ def create_columns(cols, ratios=None) -> Table:
   return grid
 
 
-def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", perso=None, selected_index=None) -> Panel:
-  table = Table(expand=True, box=None, show_header=True, header_style="bold cyan")
-  table.add_column("Héros", style="bold white")
+def _row_style(is_selected: bool, is_alive: bool, is_active: bool = False) -> str:
+  if is_selected:
+    return STYLE_SELECTED
+  if not is_alive:
+    return "dim"
+  if is_active:
+    return STYLE_ACCENT
+  return ""
+
+
+def _nav_subtitle(selected_index, total: int, max_visible: int, extra: str = ""):
+  if selected_index is None:
+    return None
+  pos = f" ({selected_index + 1}/{total})" if total > max_visible else ""
+  return f"[dim]↑/↓ naviguer{pos} • ⏎ valider{extra}[/dim]"
+
+
+def _box_equipe(team: List[Character], titre=TITRE_EQUIPE, border_style="blue", perso=None, selected_index=None) -> Panel:
+  table = Table(expand=True, box=None, show_header=True, header_style=STYLE_ACCENT)
+  table.add_column("Héros", style=STYLE_LABEL)
   table.add_column("Stats", style="green")
   table.add_column("Équipement", style="yellow")
 
@@ -40,30 +64,19 @@ def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", per
 
   if not team:
     table.add_row("[dim]Aucun héros[/]", "", "")
-  else:
-    for i, member in enumerate(visible, start=start):
-      is_selected = selected_index is not None and i == selected_index
-      is_active = perso is not None and member == perso
-      nom = f"❯ {member.name}" if (is_selected or is_active) else f"  {member.name}"
-      stats = f"PV {member.hp}/{member.max_hp} | ATK {member.attack} | DEF {member.defense}"
-      equip = ", ".join(item.name for item in member.equipment) if member.equipment else "Aucun"
-      if is_selected:
-        style = "bold yellow"
-      elif not member.is_alive():
-        style = "dim"
-      elif is_active:
-        style = "bold cyan"
-      else:
-        style = ""
-      table.add_row(nom, stats, equip, style=style)
+  for i, member in enumerate(visible, start=start):
+    is_selected = i == selected_index
+    is_active = member == perso
+    nom = f"❯ {member.name}" if (is_selected or is_active) else f"  {member.name}"
+    stats = f"PV {member.hp}/{member.max_hp} | ATK {member.attack} | DEF {member.defense}"
+    equip = ", ".join(item.name for item in member.equipment) if member.equipment else "Aucun"
+    table.add_row(nom, stats, equip, style=_row_style(is_selected, member.is_alive(), is_active))
 
-  pos = f" ({selected_index + 1}/{len(team)})" if selected_index is not None and len(team) > max_visible else ""
-  subtitle = f"[dim]↑/↓ naviguer{pos} • ⏎ valider[/dim]" if selected_index is not None else None
   return Panel(
     table,
     title=f"[bold {border_style}]✦ {titre} ✦[/]",
     title_align="center",
-    subtitle=subtitle,
+    subtitle=_nav_subtitle(selected_index, len(team), max_visible),
     subtitle_align="center",
     border_style=border_style,
     height=Affichage.BOX_HEIGHT,
@@ -74,32 +87,24 @@ def _box_equipe(team: List[Character], titre="Équipe", border_style="blue", per
 
 def _box_ennemis(ennemis: List[Enemy], titre="Ennemis", border_style="red", selected_index=None) -> Panel:
   table = Table(expand=True, box=None, show_header=True, header_style="bold red")
-  table.add_column("Ennemi", style="bold white")
+  table.add_column("Ennemi", style=STYLE_LABEL)
   table.add_column("PV", style="red")
   table.add_column("ATK / DEF", style="yellow")
 
   if not ennemis:
     table.add_row("[dim]Aucun ennemi[/]", "", "")
-  else:
-    for i, enemy in enumerate(ennemis):
-      is_selected = selected_index is not None and i == selected_index
-      nom = f"❯ {enemy.name}" if is_selected else f"  {enemy.name}"
-      pv = f"{enemy.hp}/{enemy.max_hp}"
-      stats = f"ATK {enemy.attack} | DEF {enemy.defense}"
-      if is_selected:
-        style = "bold yellow"
-      elif not enemy.is_alive():
-        style = "dim"
-      else:
-        style = ""
-      table.add_row(nom, pv, stats, style=style)
+  for i, enemy in enumerate(ennemis):
+    is_selected = i == selected_index
+    nom = f"❯ {enemy.name}" if is_selected else f"  {enemy.name}"
+    pv = f"{enemy.hp}/{enemy.max_hp}"
+    stats = f"ATK {enemy.attack} | DEF {enemy.defense}"
+    table.add_row(nom, pv, stats, style=_row_style(is_selected, enemy.is_alive()))
 
-  subtitle = "[dim]↑/↓ naviguer • ⏎ valider[/dim]" if selected_index is not None else None
   return Panel(
     table,
     title=f"[bold {border_style}]✦ {titre} ✦[/]",
     title_align="center",
-    subtitle=subtitle,
+    subtitle=_nav_subtitle(selected_index, len(ennemis), len(ennemis)),
     subtitle_align="center",
     border_style=border_style,
     height=Affichage.BOX_HEIGHT,
@@ -109,8 +114,8 @@ def _box_ennemis(ennemis: List[Enemy], titre="Ennemis", border_style="red", sele
 
 
 def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue", selected_index=None) -> Panel:
-  table = Table(expand=True, box=None, show_header=True, header_style="bold cyan")
-  table.add_column("Objet", style="bold white")
+  table = Table(expand=True, box=None, show_header=True, header_style=STYLE_ACCENT)
+  table.add_column("Objet", style=STYLE_LABEL)
   table.add_column("Type", style="green")
   table.add_column("Rareté")
 
@@ -125,7 +130,7 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
       nom = f"❯ {item.name}" if is_selected else f"  {item.name}"
       rarity_color = RARITY_COLORS.get(item.rarity, "white")
       rarity_txt = f"[{rarity_color}]{item.rarity}[/]"
-      style = "bold yellow" if is_selected else ""
+      style = STYLE_SELECTED if is_selected else ""
       table.add_row(nom, item.item_type, rarity_txt, style=style)
 
   pos = f" ({selected_index + 1}/{len(inventaire)})" if selected_index is not None and len(inventaire) > max_visible else ""
@@ -143,9 +148,6 @@ def _box_objets(inventaire: List[Item], titre="Inventaire", border_style="blue",
   )
 
 
-STAT_LABELS = {"hp": "PV", "attack": "ATK", "defense": "DEF"}
-
-
 def details_objet(objet: Item) -> str:
   lignes = [objet.name]
   if objet.description and objet.description != objet.name:
@@ -159,7 +161,7 @@ def details_objet(objet: Item) -> str:
 
 def details_sauvegarde(sauvegarde: SaveDB) -> str:
   lignes = [f"Joueur : {sauvegarde.player_name}", f"Vague : {sauvegarde.score}"]
-  lignes += ["", "Équipe"]
+  lignes += ["", TITRE_EQUIPE]
   lignes += [f"{perso.name} - PV {perso.hp}" for perso in sauvegarde.equipe]
   lignes += ["", "Monstres"]
   lignes += [f"{monstre.name} - PV {monstre.hp}" for monstre in sauvegarde.monsters]
@@ -168,13 +170,59 @@ def details_sauvegarde(sauvegarde: SaveDB) -> str:
   return "\n".join(lignes)
 
 
-def VueInventaire(inventaire: List[Item], team: List[Character]) -> Callable:
+def _format_stats(stats: dict) -> str:
+  return ", ".join(f"{STAT_LABELS.get(k, k)} {v:+d}" for k, v in stats.items())
+
+
+def _preview_equipable(objet: Item, hero: Character) -> List[str]:
+  old = hero.get_equipment(objet.item_type)
+  lignes = [f"Remplace : {old.name}" if old else f"Slot libre ({objet.item_type})"]
+  checks = [("ATK", "attack", hero.attack), ("DEF", "defense", hero.defense), ("PV max", "hp", hero.max_hp)]
+  for label, key, before in checks:
+    old_val = old.stats.get(key, 0) if old else 0
+    new_val = objet.stats.get(key, 0)
+    after = max(0, before - old_val + new_val) if key == "defense" else before - old_val + new_val
+    if after != before:
+      lignes.append(f"{label} : {before} ➔ {after} ({after - before:+d})")
+  return lignes
+
+
+def _preview_consumable(objet: Item, hero: Character) -> List[str]:
+  lignes = []
+  if "hp" in objet.stats:
+    after = min(hero.max_hp, hero.hp + objet.stats["hp"])
+    lignes.append(f"PV : {hero.hp}/{hero.max_hp} ➔ {after}/{hero.max_hp} ({after - hero.hp:+d})")
+  if "attack" in objet.stats:
+    after = hero.attack + objet.stats["attack"]
+    lignes.append(f"ATK : {hero.attack} ➔ {after} ({objet.stats['attack']:+d})")
+  if "defense" in objet.stats:
+    after = hero.defense + objet.stats["defense"]
+    lignes.append(f"DEF : {hero.defense} ➔ {after} ({objet.stats['defense']:+d})")
+  return lignes
+
+
+def _preview_item_on_hero(objet: Item, hero: Character) -> str:
+  lignes = [f"── {hero.name} ──"]
+  if hero.equipment:
+    lignes += [f"• {item.name} ({_format_stats(item.stats)})" for item in hero.equipment]
+  else:
+    lignes.append("• Aucun équipement")
+
+  lignes.append("")
+  if isinstance(objet, Equipable):
+    lignes += _preview_equipable(objet, hero)
+  else:
+    lignes += _preview_consumable(objet, hero)
+  return "\n".join(lignes)
+
+
+def vue_inventaire(inventaire: List[Item], team: List[Character]) -> Callable:
   def create_details_info(index: int) -> str:
     if not inventaire:
       return "Inventaire vide"
     return details_objet(inventaire[index])
 
-  def inner_VueInventaire(index: int):
+  def render(index: int):
     selected_box = _box_objets(inventaire, titre="Inventaire", border_style="cyan", selected_index=index)
     details = Affichage.create_info_box(
       titre="Détails",
@@ -182,51 +230,14 @@ def VueInventaire(inventaire: List[Item], team: List[Character]) -> Callable:
       box_color="magenta",
       text_color="white",
     )
-    team_box = _box_equipe(team, titre="Équipe", border_style="blue")
+    team_box = _box_equipe(team, titre=TITRE_EQUIPE, border_style="blue")
     return create_columns([selected_box, details, team_box], ratios=[3, 3, 4])
 
-  return inner_VueInventaire
+  return render
 
 
-def _format_stats(stats: dict) -> str:
-  return ", ".join(f"{STAT_LABELS.get(k, k)} {v:+d}" for k, v in stats.items())
-
-
-def _preview_item_on_hero(objet: Item, hero: Character) -> str:
-  lignes = [f"── {hero.name} ──"]
-  if hero.equipment:
-    for item in hero.equipment:
-      lignes.append(f"• {item.name} ({_format_stats(item.stats)})")
-  else:
-    lignes.append("• Aucun équipement")
-
-  lignes.append("")
-  if isinstance(objet, Equipable):
-    old = hero.get_equipment(objet.item_type)
-    lignes.append(f"Remplace : {old.name}" if old else f"Slot libre ({objet.item_type})")
-    checks = [("ATK", "attack", hero.attack), ("DEF", "defense", hero.defense), ("PV max", "hp", hero.max_hp)]
-    for label, key, before in checks:
-      old_val = old.stats.get(key, 0) if old else 0
-      new_val = objet.stats.get(key, 0)
-      after = max(0, before - old_val + new_val) if key == "defense" else before - old_val + new_val
-      if after != before:
-        lignes.append(f"{label} : {before} ➔ {after} ({after - before:+d})")
-  else:
-    if "hp" in objet.stats:
-      after = min(hero.max_hp, hero.hp + objet.stats["hp"])
-      lignes.append(f"PV : {hero.hp}/{hero.max_hp} ➔ {after}/{hero.max_hp} ({after - hero.hp:+d})")
-    if "attack" in objet.stats:
-      after = hero.attack + objet.stats["attack"]
-      lignes.append(f"ATK : {hero.attack} ➔ {after} ({objet.stats['attack']:+d})")
-    if "defense" in objet.stats:
-      after = hero.defense + objet.stats["defense"]
-      lignes.append(f"DEF : {hero.defense} ➔ {after} ({objet.stats['defense']:+d})")
-
-  return "\n".join(lignes)
-
-
-def VueSelectionCibleObjet(objet: Item, team: List[Character]) -> Callable:
-  def inner_VueSelectionCibleObjet(index: int):
+def vue_selection_cible_objet(objet: Item, team: List[Character]) -> Callable:
+  def render(index: int):
     selected_box = _box_equipe(
       team,
       titre=f"Choisir une cible pour {objet.name}",
@@ -244,11 +255,11 @@ def VueSelectionCibleObjet(objet: Item, team: List[Character]) -> Callable:
     )
     return create_columns([selected_box, details], ratios=[3, 2])
 
-  return inner_VueSelectionCibleObjet
+  return render
 
 
-def VueTourJoueur(team: List[Character], perso: Character, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
-  def inner_VueTourJoueur(index: int):
+def vue_tour_joueur(team: List[Character], perso: Character, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
+  def render(index: int):
     team_box = _box_equipe(team, titre=f"Tour de {perso.name}", border_style="blue", perso=perso)
     actions_box = Affichage.create_select_box(
       titre=f"Vague {vague_num}",
@@ -261,11 +272,11 @@ def VueTourJoueur(team: List[Character], perso: Character, ennemis: List[Enemy],
     ennemis_box = _box_ennemis(ennemis, titre="Ennemis", border_style="red")
     return create_columns([team_box, actions_box, ennemis_box], ratios=[4, 3, 3])
 
-  return inner_VueTourJoueur
+  return render
 
 
-def VueChoixCible(team: List[Character], perso: Character, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
-  def inner_VueChoixCible(index: int):
+def vue_choix_cible(team: List[Character], perso: Character, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
+  def render(index: int):
     team_box = _box_equipe(team, titre=f"Tour de {perso.name}", border_style="blue", perso=perso)
     dmg = perso.project_damage(ennemis[index])
     details = Affichage.create_info_box(
@@ -282,12 +293,12 @@ def VueChoixCible(team: List[Character], perso: Character, ennemis: List[Enemy],
     )
     return create_columns([team_box, details, selected_box], ratios=[4, 3, 3])
 
-  return inner_VueChoixCible
+  return render
 
 
-def VueInfoTour(team: List[Character], event: str, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
-  def inner_VueInfoTour(index: int):
-    team_box = _box_equipe(team, titre="Équipe", border_style="blue")
+def vue_info_tour(team: List[Character], event: str, ennemis: List[Enemy], vague_num: int = 1) -> Callable:
+  def render(_index: int):
+    team_box = _box_equipe(team, titre=TITRE_EQUIPE, border_style="blue")
     event_box = Affichage.create_info_box(
       titre=f"Vague {vague_num}",
       info=event,
@@ -297,25 +308,25 @@ def VueInfoTour(team: List[Character], event: str, ennemis: List[Enemy], vague_n
     ennemis_box = _box_ennemis(ennemis, titre="Ennemis", border_style="red")
     return create_columns([team_box, event_box, ennemis_box], ratios=[4, 3, 3])
 
-  return inner_VueInfoTour
+  return render
 
 
-def VueSelectionEquipe(team: List[Character], listSelection: List[Character]) -> Callable:
-  def inner_VueSelectionEquipe(index: int):
+def vue_selection_equipe(team: List[Character], list_selection: List[Character]) -> Callable:
+  def render(index: int):
     team_box = _box_equipe(team, titre=f"Équipe ({len(team)}/3)", border_style="blue")
     selection_box = _box_equipe(
-      listSelection,
+      list_selection,
       titre="Sélection de l'équipe",
       border_style="magenta",
       selected_index=index,
     )
     return create_columns([team_box, selection_box], ratios=[2, 3])
 
-  return inner_VueSelectionEquipe
+  return render
 
 
-def VueEcranTitre() -> Callable:
-  def inner_VueEcranTitre(index: int):
+def vue_ecran_titre() -> Callable:
+  def render(index: int):
     return Affichage.create_select_box(
       titre="Morghul's Chronicles",
       items=OPTIONS_ECRAN_TITRE,
@@ -325,14 +336,14 @@ def VueEcranTitre() -> Callable:
       hover_color="yellow",
     )
 
-  return inner_VueEcranTitre
+  return render
 
 
-def VueLeaderboard(scores: List[ScoreDB]) -> Callable:
-  def inner_VueLeaderboard(index: int):
-    table = Table(expand=True, box=None, show_header=True, header_style="bold yellow")
+def vue_leaderboard(scores: List[ScoreDB]) -> Callable:
+  def render(_index: int):
+    table = Table(expand=True, box=None, show_header=True, header_style=STYLE_SELECTED)
     table.add_column("#", justify="right", style="cyan", width=4)
-    table.add_column("Joueur", style="bold white")
+    table.add_column("Joueur", style=STYLE_LABEL)
     table.add_column("Score", justify="right", style="green")
 
     if not scores:
@@ -353,11 +364,11 @@ def VueLeaderboard(scores: List[ScoreDB]) -> Callable:
       padding=(1, 2),
     )
 
-  return inner_VueLeaderboard
+  return render
 
 
-def VueGameOver(player=None, vague_num: int = 1) -> Callable:
-  def inner_VueGameOver(index: int):
+def vue_game_over(player=None, vague_num: int = 1) -> Callable:
+  def render(index: int):
     actions_box = Affichage.create_select_box(
       titre="Game Over",
       items=OPTIONS_GAME_OVER,
@@ -389,16 +400,16 @@ def VueGameOver(player=None, vague_num: int = 1) -> Callable:
     )
     return create_columns([recap_box, actions_box], ratios=[3, 2])
 
-  return inner_VueGameOver
+  return render
 
 
-def VueChargerSauvegarde(sauvegardes: List[SaveDB]) -> Callable:
+def vue_charger_sauvegarde(sauvegardes: List[SaveDB]) -> Callable:
   def create_details_info(index: int) -> str:
     if not sauvegardes:
       return "Aucune sauvegarde disponible"
     return details_sauvegarde(sauvegardes[index])
 
-  def inner_VueChargerSauvegarde(index: int):
+  def render(index: int):
     selected_box = Affichage.create_select_box(
       titre="Charger une sauvegarde",
       items=[f"{save.player_name} - Vague {save.score}" for save in sauvegardes],
@@ -415,11 +426,11 @@ def VueChargerSauvegarde(sauvegardes: List[SaveDB]) -> Callable:
     )
     return create_columns([selected_box, details])
 
-  return inner_VueChargerSauvegarde
+  return render
 
 
-def VueQuitter() -> Callable:
-  def inner_VueQuitter(index: int) -> Panel:
+def vue_quitter() -> Callable:
+  def render(_index: int) -> Panel:
     return Affichage.create_info_box(
       titre="Quitter",
       info="Merci d'avoir joué ! À bientôt.",
@@ -427,4 +438,4 @@ def VueQuitter() -> Callable:
       text_color="white",
     )
 
-  return inner_VueQuitter
+  return render
